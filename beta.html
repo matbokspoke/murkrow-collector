@@ -104,6 +104,25 @@
 .holo-foil:has(img)::after{content:"";position:absolute;inset:12% 8% 44%;pointer-events:none;border-radius:2px;background:repeating-linear-gradient(120deg,transparent 0 9%,#9ed8ff70 14%,#e1adff80 18%,#fff6b070 23%,transparent 29% 35%);mix-blend-mode:screen;opacity:.82}
 @media(prefers-reduced-motion:reduce){.track span{transition:none}}
 
+/* High-visibility stationary foil. Two layered spectra + small glints, no
+   continuous animation or expensive animated filters on mobile. */
+.reverse-foil:has(img)::after{
+ background:repeating-linear-gradient(118deg,transparent 0%,#9a42ff8c 5%,#ef70efb8 10%,#ffb05ba6 16%,#fff5bfae 22%,#67f0df99 30%,#53a8ffc2 38%,#a260eea1 46%,transparent 53%,transparent 62%);
+ mix-blend-mode:screen;opacity:.95;
+}
+.reverse-foil:has(img)::before,.holo-foil:has(img)::before{
+ content:"";position:absolute;z-index:2;pointer-events:none;inset:0;border-radius:inherit;
+ background:repeating-linear-gradient(118deg,transparent 0 16%,#ffffffb8 17%,transparent 18% 31%,#fff8 32%,transparent 33% 48%);
+ mix-blend-mode:screen;opacity:.72;
+}
+.holo-foil:has(img)::after{
+ background:radial-gradient(ellipse at 22% 28%,#fff9b8bd,transparent 38%),repeating-linear-gradient(120deg,#bc67e8b0 0%,#63dcffba 12%,#9effc3b0 22%,#fff0a5d0 31%,#ff83b9ba 42%,#af83f9bb 55%);
+ mix-blend-mode:screen;opacity:.98;
+}
+.holo-foil:has(img)::before{inset:12% 8% 44%;border-radius:2px}
+.own{touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.card.saving .own{outline:1px dashed #8872aa;outline-offset:-1px}
+
 </style>
 </head>
 <body>
@@ -1194,54 +1213,65 @@ function createSheetsAdapter({ spreadsheetId, getToken, fetchImpl = globalThis.f
     },
 
     async setOwned(id, owned) {
-      if (!validCardId(id) || typeof owned !== 'boolean') throw fail('INVALID_INPUT','Ugyldig kort-ID eller eierstatus.');
+      return (await this.setOwnedBatch([{id,owned}]))[0];
+    },
+
+    async setOwnedBatch(changes) {
+      if (!Array.isArray(changes) || !changes.length || changes.length > 30 ||
+          changes.some(c => !validCardId(c?.id) || typeof c.owned !== 'boolean') ||
+          new Set(changes.map(c => c.id)).size !== changes.length)
+        throw fail('INVALID_INPUT','Ugyldige kort-ID-er eller eierstatus.');
       return locked(async () => {
         if (requiresRefresh) throw fail('CONFLICT','Oppdater samlingen før du gjør en ny endring.');
-        // Reuse the last independently confirmed snapshot only as a comparison
-        // baseline. A fresh full grid (which includes current metadata) is still
-        // read immediately before each write, and a full read verifies it after.
         const cached = lastSnapshot;
         const meta = cached || await metadata();
         const first = cached || await readGrid(meta);
-        const previous = resolveWriteTarget(first,id);
+        const previous = changes.map(({id}) => resolveWriteTarget(first,id));
         let verified = await readGrid(meta);
-        let target = resolveWriteTarget(verified,id);
-        const matches = (a, b, x, y) => sameHeaders(a.parsed.cols,b.parsed.cols) &&
-          x.row === y.row && x.column === y.column && x.owned === y.owned;
-        if (!matches(first,verified,previous,target)) {
-          // A stale baseline from an earlier successful read may legitimately
-          // differ. Re-check the freshly located target before writing. If
-          // freshness is not established, require a manual refresh instead.
+        let targets = changes.map(({id}) => resolveWriteTarget(verified,id));
+        const matches = (a,b,x,y) => sameHeaders(a.parsed.cols,b.parsed.cols) &&
+          x.every((t,i) => t.row === y[i].row && t.column === y[i].column && t.owned === y[i].owned);
+        if (!matches(first,verified,previous,targets)) {
           if (!cached) throw conflict();
           const reread = await readGrid(meta);
-          const next = resolveWriteTarget(reread,id);
-          if (!matches(verified,reread,target,next)) throw conflict();
+          const next = changes.map(({id}) => resolveWriteTarget(reread,id));
+          if (!matches(verified,reread,targets,next)) throw conflict();
           verified = reread;
-          target = next;
+          targets = next;
         }
-        if (target.owned === owned) {
+        const writes = changes.map((change,i) => ({change,target:targets[i]}))
+          .filter(({change,target}) => change.owned !== target.owned);
+        if (!writes.length) {
           lastSnapshot = verified;
-          return {id,owned};
+          return changes.map(c => ({...c}));
         }
-
-        const url = new URL(apiBase + '/values/' + encodeURIComponent(cellRange(target)));
-        url.searchParams.set('valueInputOption','RAW');
+        const data = writes.map(({change,target}) => ({
+          range:cellRange(target),majorDimension:'ROWS',values:[[change.owned]]
+        }));
         let putAttempted = false;
         try {
-          // Only the single Har cell is sent: never the row, formula, card data,
-          // format, other columns or an unvalidated caller-provided range.
-          const response = await request(url,{
-            method:'PUT', body:{range:cellRange(target),majorDimension:'ROWS',values:[[owned]]},
-            onDispatch:() => { putAttempted = true; },
-          });
-          if (!confirmsSingleCell(response,spreadsheetId,target)) throw unavailable();
+          const onDispatch = () => { putAttempted = true; };
+          if (writes.length === 1) {
+            const url = new URL(apiBase + '/values/' + encodeURIComponent(data[0].range));
+            url.searchParams.set('valueInputOption','RAW');
+            const response = await request(url,{method:'PUT',body:data[0],onDispatch});
+            if (!confirmsSingleCell(response,spreadsheetId,writes[0].target)) throw unavailable();
+          } else {
+            // One Sheets batch request for distinct, individually validated Har
+            // cells. Never write whole rows, formula cells or any other column.
+            const url = new URL(apiBase + '/values:batchUpdate');
+            const response = await request(url,{method:'POST',body:{valueInputOption:'RAW',data},onDispatch});
+            if (response.spreadsheetId !== spreadsheetId || response.totalUpdatedCells !== writes.length ||
+                !Array.isArray(response.responses) || response.responses.length !== writes.length ||
+                writes.some(({target},i) => !confirmsSingleCell(response.responses[i],spreadsheetId,target))) throw unavailable();
+          }
           const after = await readGrid(meta);
-          const stored = resolveWriteTarget(after,id);
-          if (!sameHeaders(verified.parsed.cols, after.parsed.cols) || stored.row !== target.row ||
-              stored.column !== target.column || stored.owned !== owned) throw conflict();
+          const stored = changes.map(({id}) => resolveWriteTarget(after,id));
+          if (!sameHeaders(verified.parsed.cols,after.parsed.cols) ||
+              stored.some((t,i) => t.row !== targets[i].row || t.column !== targets[i].column || t.owned !== changes[i].owned)) throw conflict();
           assertConnected();
           lastSnapshot = after;
-          return {id,owned};
+          return changes.map(c => ({...c}));
         } catch (error) {
           if (putAttempted) {
             requiresRefresh = true;
@@ -1325,7 +1355,8 @@ function createApp({
   let adapter = null;
   let mode = null; // null (locked), demo, or live
   let activeSheetId = null;
-  let pending = null;
+  const pending = new Map(); // id -> latest desired state, retained until independently verified
+  let draining = false;
   let loading = false;
   let loaded = false;
   let connecting = false;
@@ -1375,8 +1406,7 @@ function createApp({
   }
 
   function showStatus() {
-    const saving = pending ? (mode === 'live' ? 'Lagrer eierstatus i Google Sheets…' : 'Lagrer testkort…') : '';
-    const text = [saving, error, ...issues].filter(Boolean).join(' ');
+    const text = [error, ...issues].filter(Boolean).join(' ');
     $('message').hidden = !text;
     $('message').textContent = text;
   }
@@ -1399,15 +1429,13 @@ function createApp({
   }
 
   function setBusy(list) {
-    const busy = loading || pending !== null;
+    const busy = loading || pending.size !== 0;
     $('refresh').disabled = busy || !adapter;
     $('printMissing').disabled = busy || printPreparing || !loaded || !(list || visibleCards()).some(c => c.owned === false);
     // Live sign-out is intentionally available while a read or save is in flight.
     $('exitDemo').disabled = mode === 'demo' && busy;
-    $('grid').setAttribute('aria-busy', String(busy));
-    for (const box of $('grid').querySelectorAll('input[type="checkbox"]')) {
-      box.disabled = busy || !loaded;
-    }
+    $('grid').setAttribute('aria-busy', String(loading && !loaded));
+
   }
 
   function makeSetOptions() {
@@ -1480,7 +1508,7 @@ function createApp({
   function lock(message = '', { writeUncertain = false, focus = true } = {}) {
     const oldAdapter = adapter;
     const oldMode = mode;
-    const hadPending = oldMode === 'live' && pending !== null;
+    const hadPending = oldMode === 'live' && pending.size !== 0;
     const wasConnecting = connecting;
     generation += 1;
     adapter = null;
@@ -1488,7 +1516,8 @@ function createApp({
     activeSheetId = null;
     connecting = false;
     loading = false;
-    pending = null;
+    pending.clear();
+    draining = false;
     error = '';
     stopExpiryTimer();
     stopSyncTimer();
@@ -1551,7 +1580,7 @@ function createApp({
       if (generation !== activeGeneration) return;
       syncTimer = null;
       if (!checkLive()) return;
-      if (!document.hidden && !loading && pending === null && loaded &&
+      if (!document.hidden && !loading && pending.size === 0 && loaded &&
           !error && !printPreparing && !$('details').open && $('printSheet').hidden) await refresh();
       if (generation === activeGeneration) scheduleSync();
     }, SYNC_INTERVAL);
@@ -1631,7 +1660,7 @@ function createApp({
   }
 
   async function refresh() {
-    if (!adapter || loading || pending !== null || !checkLive()) return;
+    if (!adapter || loading || pending.size !== 0 || !checkLive()) return;
     const activeGeneration = generation;
     const activeAdapter = adapter;
     clearPrint();
@@ -1650,6 +1679,13 @@ function createApp({
         return old && JSON.stringify(old) === JSON.stringify(next) ? old : next;
       });
       const ids = new Set(cards.map(c => c.id));
+      // A tap during a read is queued, never overwritten by the read response.
+      for (const [id, change] of pending) {
+        const current = cards.find(c => c.id === id);
+        if (!current) throw {code:'CONFLICT'};
+        change.confirmed = current.owned;
+        current.owned = change.wanted;
+      }
       for (const id of cardNodes.keys()) if (!ids.has(id)) cardNodes.delete(id);
       // Issues may carry row IDs/other private data: display only a safe count.
       const issueCount = Array.isArray(data.issues) ? data.issues.length : 0;
@@ -1675,6 +1711,7 @@ function createApp({
         lock(ACCESS_LOST, {writeUncertain: Boolean(e.writeUncertain)});
         return;
       }
+      pending.clear();
       forgetCards();
       error = knownError(DATA_ERRORS, e, 'Kunne ikke laste kortene. Prøv Oppdater.');
       $('last').textContent = 'Kunne ikke oppdatere';
@@ -1684,6 +1721,7 @@ function createApp({
         showStatus();
         render();
         setBusy();
+        if (pending.size) { markSaving(); await drain(); }
       }
     }
   }
@@ -1718,7 +1756,7 @@ function createApp({
   }
 
   async function printMissing() {
-    if (!loaded || loading || pending !== null || printPreparing || !checkLive()) return;
+    if (!loaded || loading || pending.size !== 0 || printPreparing || !checkLive()) return;
     const missing = visibleCards().filter(c => c.owned === false);
     if (!missing.length || typeof windowObject?.print !== 'function') return;
     const sheet = $('printSheet');
@@ -1784,6 +1822,13 @@ function createApp({
       return;
     }
 
+    renderMetrics();
+    const list = visibleCards();
+    $('result').textContent = 'Viser ' + list.length + ' av ' + cards.length + ' kort';
+    renderGrid(list);
+  }
+
+  function renderMetrics() {
     const stats = summarize(cards);
     $('owned').textContent = stats.owned;
     $('total').textContent = '/ ' + stats.total;
@@ -1796,8 +1841,9 @@ function createApp({
     $('coverage').textContent = coverage(stats.missingWithoutPrice);
     $('ownedCoverage').textContent = coverage(stats.ownedWithoutPrice);
 
-    const list = visibleCards();
-    $('result').textContent = 'Viser ' + list.length + ' av ' + stats.total + ' kort';
+  }
+
+  function renderGrid(list) {
     const grid = $('grid');
     const nodes = list.map(c => {
       const image = resolveCardImage(c,cards);
@@ -1829,11 +1875,19 @@ function createApp({
     setBusy(list);
   }
 
+  function renderOwnership(id) {
+    if (filter !== 'all') { render(); return; }
+    renderMetrics();
+    const entry = cardNodes.get(id);
+    if (entry) updateOwner(entry);
+    setBusy();
+  }
+
   function updateOwner(entry) {
     const {card:c,node,ownership,box,labelText} = entry;
-    const ownedClass = 'card' + (c.owned ? ' owned' : '');
+    const ownedClass = 'card' + (c.owned ? ' owned' : '') + (pending.has(c.id) ? ' saving' : '');
     const badge = c.owned ? '✓ Eid' : 'Mangler';
-    const saving = pending === c.id ? 'Lagrer…' : 'Eier kortet';
+    const saving = pending.has(c.id) ? (c.owned ? 'Eid · lagrer…' : 'Mangler · lagrer…') : 'Eier kortet';
     if (node.className !== ownedClass) node.className = ownedClass;
     if (ownership.textContent !== badge) ownership.textContent = badge;
     if (box.checked !== c.owned) box.checked = c.owned;
@@ -1891,10 +1945,10 @@ function createApp({
     const box = el('input');
     box.type = 'checkbox';
     box.checked = c.owned;
-    box.disabled = pending !== null || loading;
+    box.disabled = !loaded;
     box.setAttribute('aria-label', 'Eier ' + c.set + ' ' + c.number + ' ' + c.variant);
     box.addEventListener('change', () => save(c, box.checked));
-    const labelText = el('span', '', pending === c.id ? 'Lagrer…' : 'Eier kortet');
+    const labelText = el('span', '', pending.has(c.id) ? 'Lagrer…' : 'Eier kortet');
     label.append(box, labelText);
     info.append(prices, label);
     a.append(pic, info);
@@ -1902,29 +1956,55 @@ function createApp({
   }
 
 
-  async function save(c, wanted) {
-    if (!adapter || loading || !loaded || !cards.includes(c) || pending !== null || !checkLive()) {
+  // Optimistic display is immediate. One writer drains the latest intent per
+  // ID; a second tap during verification is not lost or blindly retried.
+  function save(c, wanted) {
+    if (!adapter || !loaded || !cards.includes(c) || !checkLive()) {
       render();
       return;
     }
-    const activeGeneration = generation;
-    const activeAdapter = adapter;
-    pending = c.id;
-    const previousOwned = c.owned;
     clearPrint();
     error = '';
-    c.owned = wanted; // Optimistic display, not confirmed storage.
-    $('last').textContent = 'Lagrer i Google Sheets…';
-    if (mode === 'demo') $('last').textContent = 'Lagrer i demo…';
-    render();
+    const existing = pending.get(c.id);
+    pending.set(c.id, {confirmed: existing ? existing.confirmed : c.owned, wanted});
+    c.owned = wanted;
+    markSaving();
+    renderOwnership(c.id);
     showStatus();
+    return drain();
+  }
+
+  function markSaving() {
+    $('last').textContent = (mode === 'demo' ? 'Lagrer i demo' : 'Lagrer i Google Sheets') +
+      ' · ' + pending.size + ' kort…';
+  }
+
+  async function drain() {
+    if (draining || loading || !pending.size || !adapter) return;
+    const activeGeneration = generation;
+    const activeAdapter = adapter;
+    draining = true;
     try {
-      const response = await activeAdapter.setOwned(c.id, wanted);
-      if (generation !== activeGeneration || !checkLive()) return;
-      if (!response || response.id !== c.id || response.owned !== wanted) {
-        throw {code:'WRITE_UNCERTAIN', writeUncertain:true};
+      while (pending.size && generation === activeGeneration) {
+        const batch = [...pending].slice(0, typeof activeAdapter.setOwnedBatch === 'function' ? 30 : 1)
+          .map(([id, change]) => ({id, owned:change.wanted}));
+        const responses = batch.length > 1
+          ? await activeAdapter.setOwnedBatch(batch)
+          : [await activeAdapter.setOwned(batch[0].id, batch[0].owned)];
+        if (generation !== activeGeneration || !checkLive()) return;
+        if (!Array.isArray(responses) || responses.length !== batch.length ||
+            batch.some(({id,owned}, i) => responses[i]?.id !== id || responses[i]?.owned !== owned)) {
+          throw {code:'WRITE_UNCERTAIN', writeUncertain:true};
+        }
+        for (const {id,owned} of batch) {
+          const change = pending.get(id);
+          change.confirmed = owned;
+          if (change.wanted === owned) pending.delete(id);
+          const entry = cardNodes.get(id);
+          if (entry) updateOwner(entry);
+        }
+        if (pending.size) markSaving();
       }
-      c.owned = wanted;
       $('last').textContent = mode === 'demo' ? 'Lagret i demo' : 'Lagret i Google Sheets';
     } catch (e) {
       if (generation !== activeGeneration) return;
@@ -1932,21 +2012,24 @@ function createApp({
         lock(ACCESS_LOST, {writeUncertain: Boolean(e.writeUncertain)});
         return;
       }
-      // Do not permit another click against a stale or unverified row. The user
-      // must refresh and review the current sheet before repeating the operation.
-      c.owned = previousOwned;
+      // Cancel all unsent choices on an uncertain/failed write. Never replay.
+      for (const [id, change] of pending) {
+        const c = cards.find(c => c.id === id);
+        if (c) c.owned = change.confirmed;
+      }
+      const cancelled = pending.size;
+      pending.clear();
       if (mode === 'live') forgetCards();
       error = knownError(DATA_ERRORS, e, 'Lagringen kunne ikke bekreftes.');
       if (!error.includes('Oppdater')) error += ' Trykk Oppdater før ny avhukning.';
+      if (cancelled > 1) error += ' Ikke bekreftede valg i køen ble avbrutt.';
       $('last').textContent = 'Lagring ikke bekreftet';
+      render();
     } finally {
       if (generation === activeGeneration) {
-        pending = null;
-        render();
+        draining = false;
+        setBusy();
         showStatus();
-        const matchingCard = [...$('grid').querySelectorAll('[data-card-id]')].find(n => n.dataset.cardId === c.id);
-        if (matchingCard) matchingCard.querySelector('input').focus({preventScroll:true});
-        else if (document.activeElement === document.body) $('search').focus({preventScroll:true});
       }
     }
   }
@@ -1998,8 +2081,13 @@ function createApp({
   $('refresh').addEventListener('click', refresh);
   $('printMissing').addEventListener('click', printMissing);
   windowObject?.addEventListener?.('afterprint', clearPrint);
+  windowObject?.addEventListener?.('beforeunload', event => {
+    if (mode === 'live' && pending.size) {
+      event.preventDefault(); event.returnValue = '';
+    }
+  });
   $('exitDemo').addEventListener('click', () => {
-    if (mode === 'demo' && (loading || pending !== null)) return;
+    if (mode === 'demo' && (loading || pending.size !== 0)) return;
     lock(mode === 'live' ? 'Koblet fra Google Sheets.' : '');
   });
   $('startDemo').addEventListener('click', enterDemo);
