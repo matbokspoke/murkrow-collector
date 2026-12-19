@@ -88,6 +88,17 @@
  .print-variant{font-size:12pt;font-weight:600;border-top:.3mm solid #222;padding-top:3mm}
 }
 
+/* Simulated reverse foil: restrained spectrum on the card face, never an altered source image. */
+.reverse-foil{position:relative;display:inline-flex;max-width:100%;max-height:100%;height:100%;aspect-ratio:63/88;overflow:hidden;border-radius:5px;isolation:isolate}
+.reverse-foil img{width:100%;height:100%;object-fit:contain;display:block}
+.reverse-foil:has(img)::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(125deg,transparent 0 8%,#e6c0f85c 12%,#8de0ff65 17%,#fef0a75c 22%,transparent 28% 38%);mix-blend-mode:screen;opacity:.75}
+.detail-image .reverse-foil{width:100%;height:auto}
+@media print{
+ .print-card:has(.print-image){position:relative;padding:0;border:0;gap:0;display:block}
+ .print-image{display:block;width:63mm;height:88mm;object-fit:contain;filter:grayscale(1);border:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .print-reverse{position:absolute;bottom:1mm;right:1mm;background:#fff;color:#000;padding:1mm;font:700 7pt system-ui;border:.2mm solid #222}
+}
+
 </style>
 </head>
 <body>
@@ -261,7 +272,24 @@ function safeHttps(value) {
 }
 
 
-return {isPrice,usd,filterCards,summarize,safeHttps};
+// Reverse variants may be described with spaces, punctuation or hyphens.
+function isReverseHolo(variant) {
+  return /\breverse(?:[\s_-]*holo(?:graphic)?)?\b/i.test(String(variant || ''));
+}
+
+// Prefer the row's own image. Never borrow an image from a different set,
+// release, card name or exact collector number, even if the illustration matches.
+function resolveCardImage(card, cards) {
+  const own = safeHttps(card.image);
+  if (own) return own;
+  if (!isReverseHolo(card.variant)) return '';
+  const same = cards.filter(c => c !== card && c.set === card.set && c.year === card.year &&
+    c.number === card.number && c.name === card.name && !isReverseHolo(c.variant) &&
+    /^(normal|non[ -]?holo|regular|standard)$/i.test(String(c.variant).trim()) && safeHttps(c.image));
+  return same.length === 1 ? safeHttps(same[0].image) : '';
+}
+
+return {isPrice,usd,filterCards,summarize,safeHttps,isReverseHolo,resolveCardImage};
 })();
 const __m_demo = (() => {
 // Fictitious demo only: no actual cards, market prices, collection state, or real links.
@@ -1032,6 +1060,7 @@ function createSheetsAdapter({ spreadsheetId, getToken, fetchImpl = globalThis.f
   let disconnected = false;
   let busy = false;
   let requiresRefresh = false;
+  let lastSnapshot = null;
   const controllers = new Set();
 
   function assertConnected() {
@@ -1126,10 +1155,12 @@ function createSheetsAdapter({ spreadsheetId, getToken, fetchImpl = globalThis.f
   return {
     async getCollection() {
       return locked(async () => {
+        lastSnapshot = null;
         const snapshot = await readGrid(await metadata());
+        lastSnapshot = snapshot;
         requiresRefresh = false;
         return {
-          cards:snapshot.parsed.cards,
+          cards:snapshot.parsed.cards.map(card => ({...card})),
           issues:snapshot.parsed.issues,
           loadedAt:new Date().toISOString(),
           sheetUrl:'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(spreadsheetId) + '/edit',
@@ -1141,17 +1172,32 @@ function createSheetsAdapter({ spreadsheetId, getToken, fetchImpl = globalThis.f
       if (!validCardId(id) || typeof owned !== 'boolean') throw fail('INVALID_INPUT','Ugyldig kort-ID eller eierstatus.');
       return locked(async () => {
         if (requiresRefresh) throw fail('CONFLICT','Oppdater samlingen før du gjør en ny endring.');
-        const meta = await metadata();
-        const first = await readGrid(meta);
+        // Reuse the last independently confirmed snapshot only as a comparison
+        // baseline. A fresh full grid (which includes current metadata) is still
+        // read immediately before each write, and a full read verifies it after.
+        const cached = lastSnapshot;
+        const meta = cached || await metadata();
+        const first = cached || await readGrid(meta);
         const previous = resolveWriteTarget(first,id);
-        // Reread the entire bounded grid immediately before the possible update.
-        // This checks current header mapping, target coordinates, all row IDs,
-        // and target checkbox value, not the stale browser position.
-        const verified = await readGrid(meta);
-        const target = resolveWriteTarget(verified,id);
-        if (!sameHeaders(first.parsed.cols, verified.parsed.cols) || previous.row !== target.row ||
-            previous.column !== target.column || previous.owned !== target.owned) throw conflict();
-        if (target.owned === owned) return {id,owned}; // Already as requested; no write.
+        let verified = await readGrid(meta);
+        let target = resolveWriteTarget(verified,id);
+        const matches = (a, b, x, y) => sameHeaders(a.parsed.cols,b.parsed.cols) &&
+          x.row === y.row && x.column === y.column && x.owned === y.owned;
+        if (!matches(first,verified,previous,target)) {
+          // A stale baseline from an earlier successful read may legitimately
+          // differ. Re-check the freshly located target before writing. If
+          // freshness is not established, require a manual refresh instead.
+          if (!cached) throw conflict();
+          const reread = await readGrid(meta);
+          const next = resolveWriteTarget(reread,id);
+          if (!matches(verified,reread,target,next)) throw conflict();
+          verified = reread;
+          target = next;
+        }
+        if (target.owned === owned) {
+          lastSnapshot = verified;
+          return {id,owned};
+        }
 
         const url = new URL(apiBase + '/values/' + encodeURIComponent(cellRange(target)));
         url.searchParams.set('valueInputOption','RAW');
@@ -1169,10 +1215,12 @@ function createSheetsAdapter({ spreadsheetId, getToken, fetchImpl = globalThis.f
           if (!sameHeaders(verified.parsed.cols, after.parsed.cols) || stored.row !== target.row ||
               stored.column !== target.column || stored.owned !== owned) throw conflict();
           assertConnected();
+          lastSnapshot = after;
           return {id,owned};
         } catch (error) {
           if (putAttempted) {
             requiresRefresh = true;
+            lastSnapshot = null;
             throw writeUncertain(error);
           }
           throw error;
@@ -1182,6 +1230,7 @@ function createSheetsAdapter({ spreadsheetId, getToken, fetchImpl = globalThis.f
 
     disconnect() {
       disconnected = true;
+      lastSnapshot = null;
       requiresRefresh = true;
       for (const controller of controllers) controller.abort();
       controllers.clear();
@@ -1196,7 +1245,7 @@ const __m_app = (() => {
 const { createDemoAdapter } = __m_demo;
 const { createGoogleSession } = __m_auth;
 const { createSheetsAdapter } = __m_sheets_api;
-const { filterCards, summarize, usd } = __m_collection;
+const { filterCards, summarize, usd, isReverseHolo, resolveCardImage } = __m_collection;
 
 const CONNECT_ERRORS = {
   AUTH_REQUIRED: 'Google-tilgangen er ikke lenger tilgjengelig. Koble til på nytt.',
@@ -1258,6 +1307,8 @@ function createApp({
   let generation = 0; // Invalidates late responses after disconnect or mode switch.
   let expiryTimer = null;
   let syncTimer = null;
+  let printGeneration = 0;
+  let printPreparing = false;
   const SYNC_INTERVAL = 60_000;
 
   // Google's GIS localhost testing guidance requires a different referrer policy.
@@ -1324,7 +1375,7 @@ function createApp({
   function setBusy() {
     const busy = loading || pending !== null;
     $('refresh').disabled = busy || !adapter;
-    $('printMissing').disabled = busy || !loaded || !visibleCards().some(c => c.owned === false);
+    $('printMissing').disabled = busy || printPreparing || !loaded || !visibleCards().some(c => c.owned === false);
     // Live sign-out is intentionally available while a read or save is in flight.
     $('exitDemo').disabled = mode === 'demo' && busy;
     $('grid').setAttribute('aria-busy', String(busy));
@@ -1474,7 +1525,7 @@ function createApp({
       syncTimer = null;
       if (!checkLive()) return;
       if (!document.hidden && !loading && pending === null && loaded &&
-          !error && !$('details').open && $('printSheet').hidden) await refresh();
+          !error && !printPreparing && !$('details').open && $('printSheet').hidden) await refresh();
       if (generation === activeGeneration) scheduleSync();
     }, SYNC_INTERVAL);
   }
@@ -1556,6 +1607,7 @@ function createApp({
     if (!adapter || loading || pending !== null || !checkLive()) return;
     const activeGeneration = generation;
     const activeAdapter = adapter;
+    clearPrint();
     loading = true;
     error = '';
     $('last').textContent = 'Oppdaterer…';
@@ -1616,33 +1668,80 @@ function createApp({
   }
 
   function clearPrint() {
+    printGeneration++;
+    printPreparing = false;
     $('printSheet').replaceChildren();
     $('printSheet').hidden = true;
+    $('printMissing').textContent = 'Print manglende kort';
   }
 
-  function printMissing() {
-    if (!loaded || loading || pending !== null || !checkLive()) return;
+  function imageReady(img) {
+    if (typeof img.decode !== 'function') return Promise.resolve(true);
+    return new Promise(resolve => {
+      const timer = setTimer(() => resolve(false), 12000);
+      img.decode().then(() => resolve(true), () => resolve(false)).finally(() => clearTimer(timer));
+    });
+  }
+
+  async function printMissing() {
+    if (!loaded || loading || pending !== null || printPreparing || !checkLive()) return;
     const missing = visibleCards().filter(c => c.owned === false);
     if (!missing.length || typeof windowObject?.print !== 'function') return;
     const sheet = $('printSheet');
+    if (!sheet.hidden) {
+      try { windowObject.print(); } catch { clearPrint(); }
+      return;
+    }
     clearPrint();
+    const version = printGeneration;
+    const activeGeneration = generation;
+    const images = [];
     for (let i = 0; i < missing.length; i += 9) {
       const page = el('div', 'print-page');
       for (const c of missing.slice(i, i + 9)) {
         const tile = el('article', 'print-card');
-        tile.append(el('div', 'print-caption', mode === 'demo' ? 'DEMO · PLACEHOLDER' : 'MURKROW · PLACEHOLDER'),
-          el('strong', 'print-set', c.set), el('div', 'print-number', c.number),
-          el('div', 'print-variant', c.variant || 'Variant ikke oppgitt'),
-          el('div', 'print-id', c.id));
+        const fallback = () => {
+          tile.className = 'print-card print-fallback';
+          tile.replaceChildren(el('div', 'print-caption', mode === 'demo' ? 'DEMO · PLACEHOLDER' : 'BILDE IKKE TILGJENGELIG'),
+            el('strong', 'print-set', c.set), el('div', 'print-number', c.number),
+            el('div', 'print-variant', c.variant || 'Variant ikke oppgitt'),
+            el('div', 'print-id', c.id));
+        };
+        const image = resolveCardImage(c, cards);
+        if (validUrl(image)) {
+          const img = el('img', 'print-image');
+          img.loading = 'eager';
+          img.referrerPolicy = 'no-referrer';
+          img.alt = [c.name, c.set, c.number, c.variant].filter(Boolean).join(' ');
+          img.src = image;
+          tile.append(img);
+          // A small explicit variant label distinguishes reverse prints using
+          // a regular illustration without fabricating an actual foil scan.
+          if (isReverseHolo(c.variant)) tile.append(el('span', 'print-reverse', 'REVERSE HOLO'));
+          images.push({img, fallback});
+        } else fallback();
         page.append(tile);
       }
       sheet.append(page);
     }
+    if (!images.length) {
+      sheet.hidden = false;
+      try { windowObject.print(); } catch { clearPrint(); }
+      return;
+    }
+    printPreparing = true;
+    $('printMissing').textContent = 'Klargjør kortbilder…';
+    setBusy();
+    const results = await Promise.all(images.map(({img}) => imageReady(img)));
+    if (version !== printGeneration || activeGeneration !== generation || !checkLive()) return;
+    results.forEach((ok, i) => { if (!ok) images[i].fallback(); });
     sheet.hidden = false;
-    try { windowObject.print(); } catch { clearPrint(); }
+    printPreparing = false;
+    $('printMissing').textContent = 'Bilder klare – print';
+    setBusy();
   }
 
-  function render() {
+  function render(reuseExcept = null) {
     if (!adapter) return;
     if (!loaded) {
       clearMetrics();
@@ -1665,9 +1764,10 @@ function createApp({
 
     const list = visibleCards();
     $('result').textContent = 'Viser ' + list.length + ' av ' + stats.total + ' kort';
-    $('grid').replaceChildren();
-    if (!list.length) $('grid').append(el('div', 'empty', 'Ingen kort i denne visningen.'));
-    else list.forEach(c => $('grid').append(card(c)));
+    const oldNodes = reuseExcept === null ? new Map() :
+      new Map([...$('grid').querySelectorAll('[data-card-id]')].map(node => [node.dataset.cardId, node]));
+    if (!list.length) $('grid').replaceChildren(el('div', 'empty', 'Ingen kort i denne visningen.'));
+    else $('grid').replaceChildren(...list.map(c => c.id !== reuseExcept && oldNodes.has(c.id) ? oldNodes.get(c.id) : card(c)));
     setBusy();
   }
 
@@ -1680,14 +1780,22 @@ function createApp({
   }
 
   function preview(c, container) {
-    if (validUrl(c.image)) {
+    const image = resolveCardImage(c, cards);
+    if (validUrl(image)) {
       const img = el('img');
       img.loading = 'lazy';
       img.referrerPolicy = 'no-referrer';
       img.alt = [c.name, c.set, c.number, c.variant].filter(Boolean).join(' ');
-      img.addEventListener('error', () => img.replaceWith(placeholder(c, 'Bilde ikke tilgjengelig')), {once:true});
-      img.src = c.image;
-      container.append(img);
+      img.addEventListener('error', () => {
+        if (isReverseHolo(c.variant)) container.replaceChildren(placeholder(c, 'Bilde ikke tilgjengelig'));
+        else img.replaceWith(placeholder(c, 'Bilde ikke tilgjengelig'));
+      }, {once:true});
+      img.src = image;
+      if (isReverseHolo(c.variant)) {
+        const foil = el('span', 'reverse-foil');
+        foil.append(img);
+        container.append(foil);
+      } else container.append(img);
     } else {
       container.append(placeholder(c, mode === 'demo' ? 'Testbilde mangler' : 'Bilde mangler'));
     }
@@ -1731,8 +1839,13 @@ function createApp({
     const activeGeneration = generation;
     const activeAdapter = adapter;
     pending = c.id;
+    const previousOwned = c.owned;
+    clearPrint();
     error = '';
-    render();
+    c.owned = wanted; // Optimistic display, not confirmed storage.
+    $('last').textContent = 'Lagrer i Google Sheets…';
+    if (mode === 'demo') $('last').textContent = 'Lagrer i demo…';
+    render(c.id);
     showStatus();
     try {
       const response = await activeAdapter.setOwned(c.id, wanted);
@@ -1750,6 +1863,7 @@ function createApp({
       }
       // Do not permit another click against a stale or unverified row. The user
       // must refresh and review the current sheet before repeating the operation.
+      c.owned = previousOwned;
       if (mode === 'live') forgetCards();
       error = knownError(DATA_ERRORS, e, 'Lagringen kunne ikke bekreftes.');
       if (!error.includes('Oppdater')) error += ' Trykk Oppdater før ny avhukning.';
@@ -1757,7 +1871,7 @@ function createApp({
     } finally {
       if (generation === activeGeneration) {
         pending = null;
-        render();
+        render(c.id);
         showStatus();
         const matchingCard = [...$('grid').querySelectorAll('[data-card-id]')].find(n => n.dataset.cardId === c.id);
         if (matchingCard) matchingCard.querySelector('input').focus({preventScroll:true});
@@ -1802,12 +1916,13 @@ function createApp({
 
 
   document.querySelectorAll('[data-filter]').forEach(b => b.addEventListener('click', () => {
+    clearPrint();
     filter = b.dataset.filter;
     document.querySelectorAll('[data-filter]').forEach(x => x.setAttribute('aria-pressed', String(b === x)));
     if (loaded && checkLive()) render();
   }));
   for (const [id, type] of [['search','input'], ['set','change'], ['sort','change']]) {
-    $(id).addEventListener(type, () => { if (loaded && checkLive()) render(); });
+    $(id).addEventListener(type, () => { if (loaded && checkLive()) { clearPrint(); render(); } });
   }
   $('refresh').addEventListener('click', refresh);
   $('printMissing').addEventListener('click', printMissing);
