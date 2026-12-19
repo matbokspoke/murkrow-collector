@@ -89,15 +89,20 @@
 }
 
 /* Simulated reverse foil: restrained spectrum on the card face, never an altered source image. */
-.reverse-foil{position:relative;display:inline-flex;max-width:100%;max-height:100%;height:100%;aspect-ratio:63/88;overflow:hidden;border-radius:5px;isolation:isolate}
-.reverse-foil img{width:100%;height:100%;object-fit:contain;display:block}
+.reverse-foil,.holo-foil{position:relative;display:inline-flex;max-width:100%;max-height:100%;height:100%;aspect-ratio:63/88;overflow:hidden;border-radius:5px;isolation:isolate}
+.reverse-foil img,.holo-foil img{width:100%;height:100%;object-fit:contain;display:block}
 .reverse-foil:has(img)::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(125deg,transparent 0 8%,#e6c0f85c 12%,#8de0ff65 17%,#fef0a75c 22%,transparent 28% 38%);mix-blend-mode:screen;opacity:.75}
-.detail-image .reverse-foil{width:100%;height:auto}
+.detail-image .reverse-foil,.detail-image .holo-foil{width:100%;height:auto}
 @media print{
  .print-card:has(.print-image){position:relative;padding:0;border:0;gap:0;display:block}
  .print-image{display:block;width:63mm;height:88mm;object-fit:contain;filter:grayscale(1);border:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
  .print-reverse{position:absolute;bottom:1mm;right:1mm;background:#fff;color:#000;padding:1mm;font:700 7pt system-ui;border:.2mm solid #222}
 }
+
+/* Holo: shimmer concentrated over the illustration window; no animation or
+   filters on the rest of the card. Reverse foil retains the broad spectrum. */
+.holo-foil:has(img)::after{content:"";position:absolute;inset:12% 8% 44%;pointer-events:none;border-radius:2px;background:repeating-linear-gradient(120deg,transparent 0 9%,#9ed8ff70 14%,#e1adff80 18%,#fff6b070 23%,transparent 29% 35%);mix-blend-mode:screen;opacity:.82}
+@media(prefers-reduced-motion:reduce){.track span{transition:none}}
 
 </style>
 </head>
@@ -277,19 +282,26 @@ function isReverseHolo(variant) {
   return /\breverse(?:[\s_-]*holo(?:graphic)?)?\b/i.test(String(variant || ''));
 }
 
+// Holo and reverse holo are separate effects. Non-holo is never treated as foil.
+function isHolo(variant) {
+  const label = String(variant || '');
+  return !isReverseHolo(label) && !/\b(?:non|no|not)[\s_-]*holo/i.test(label) &&
+    /\bholo(?:foil|graphic)?\b/i.test(label);
+}
+
 // Prefer the row's own image. Never borrow an image from a different set,
 // release, card name or exact collector number, even if the illustration matches.
 function resolveCardImage(card, cards) {
   const own = safeHttps(card.image);
   if (own) return own;
-  if (!isReverseHolo(card.variant)) return '';
+  if (!isReverseHolo(card.variant) && !isHolo(card.variant)) return '';
   const same = cards.filter(c => c !== card && c.set === card.set && c.year === card.year &&
     c.number === card.number && c.name === card.name && !isReverseHolo(c.variant) &&
     /^(normal|non[ -]?holo|regular|standard)$/i.test(String(c.variant).trim()) && safeHttps(c.image));
   return same.length === 1 ? safeHttps(same[0].image) : '';
 }
 
-return {isPrice,usd,filterCards,summarize,safeHttps,isReverseHolo,resolveCardImage};
+return {isPrice,usd,filterCards,summarize,safeHttps,isReverseHolo,isHolo,resolveCardImage};
 })();
 const __m_demo = (() => {
 // Fictitious demo only: no actual cards, market prices, collection state, or real links.
@@ -1155,8 +1167,21 @@ function createSheetsAdapter({ spreadsheetId, getToken, fetchImpl = globalThis.f
   return {
     async getCollection() {
       return locked(async () => {
+        const cached = lastSnapshot;
         lastSnapshot = null;
-        const snapshot = await readGrid(await metadata());
+        requiresRefresh = true;
+        let snapshot;
+        if (cached) {
+          try {
+            // The grid response includes current dimensions and sheet identity.
+            // Avoid an independent metadata request on the usual unchanged grid.
+            snapshot = await readGrid(cached);
+          } catch (e) {
+            if (e?.code !== 'CONFLICT' && e?.code !== 'SCHEMA_INVALID') throw e;
+            // A resized sheet or moved header needs a fresh bounded read.
+            snapshot = await readGrid(await metadata());
+          }
+        } else snapshot = await readGrid(await metadata());
         lastSnapshot = snapshot;
         requiresRefresh = false;
         return {
@@ -1245,7 +1270,7 @@ const __m_app = (() => {
 const { createDemoAdapter } = __m_demo;
 const { createGoogleSession } = __m_auth;
 const { createSheetsAdapter } = __m_sheets_api;
-const { filterCards, summarize, usd, isReverseHolo, resolveCardImage } = __m_collection;
+const { filterCards, summarize, usd, isReverseHolo, isHolo, resolveCardImage } = __m_collection;
 
 const CONNECT_ERRORS = {
   AUTH_REQUIRED: 'Google-tilgangen er ikke lenger tilgjengelig. Koble til på nytt.',
@@ -1294,6 +1319,7 @@ function createApp({
   const document = documentObject;
   const $ = id => document.getElementById(id);
   let cards = [];
+  const cardNodes = new Map();
   let filter = 'all';
   let issues = [];
   let adapter = null;
@@ -1372,10 +1398,10 @@ function createApp({
       : 'Google-tilkoblingen er ikke konfigurert ennå. Ingen Google-tilgang brukes.';
   }
 
-  function setBusy() {
+  function setBusy(list) {
     const busy = loading || pending !== null;
     $('refresh').disabled = busy || !adapter;
-    $('printMissing').disabled = busy || printPreparing || !loaded || !visibleCards().some(c => c.owned === false);
+    $('printMissing').disabled = busy || printPreparing || !loaded || !(list || visibleCards()).some(c => c.owned === false);
     // Live sign-out is intentionally available while a read or save is in flight.
     $('exitDemo').disabled = mode === 'demo' && busy;
     $('grid').setAttribute('aria-busy', String(busy));
@@ -1420,6 +1446,7 @@ function createApp({
 
   function forgetCards() {
     cards = [];
+    cardNodes.clear();
     clearPrint();
     issues = [];
     loaded = false;
@@ -1616,7 +1643,14 @@ function createApp({
     try {
       const data = await activeAdapter.getCollection();
       if (generation !== activeGeneration || !checkLive()) return;
-      cards = data.cards;
+      // Preserve unchanged card objects, DOM nodes and decoded images across refreshes.
+      const prior = new Map(cards.map(c => [c.id,c]));
+      cards = data.cards.map(next => {
+        const old = prior.get(next.id);
+        return old && JSON.stringify(old) === JSON.stringify(next) ? old : next;
+      });
+      const ids = new Set(cards.map(c => c.id));
+      for (const id of cardNodes.keys()) if (!ids.has(id)) cardNodes.delete(id);
       // Issues may carry row IDs/other private data: display only a safe count.
       const issueCount = Array.isArray(data.issues) ? data.issues.length : 0;
       issues = issueCount ? [issueCount + ' valideringsavvik i arket. Kort som ikke kan valideres, vises ikke.'] : [];
@@ -1717,7 +1751,7 @@ function createApp({
           tile.append(img);
           // A small explicit variant label distinguishes reverse prints using
           // a regular illustration without fabricating an actual foil scan.
-          if (isReverseHolo(c.variant)) tile.append(el('span', 'print-reverse', 'REVERSE HOLO'));
+          if (isReverseHolo(c.variant) || isHolo(c.variant)) tile.append(el('span', 'print-reverse', isReverseHolo(c.variant) ? 'REVERSE HOLO' : 'HOLO'));
           images.push({img, fallback});
         } else fallback();
         page.append(tile);
@@ -1741,7 +1775,7 @@ function createApp({
     setBusy();
   }
 
-  function render(reuseExcept = null) {
+  function render() {
     if (!adapter) return;
     if (!loaded) {
       clearMetrics();
@@ -1764,11 +1798,46 @@ function createApp({
 
     const list = visibleCards();
     $('result').textContent = 'Viser ' + list.length + ' av ' + stats.total + ' kort';
-    const oldNodes = reuseExcept === null ? new Map() :
-      new Map([...$('grid').querySelectorAll('[data-card-id]')].map(node => [node.dataset.cardId, node]));
-    if (!list.length) $('grid').replaceChildren(el('div', 'empty', 'Ingen kort i denne visningen.'));
-    else $('grid').replaceChildren(...list.map(c => c.id !== reuseExcept && oldNodes.has(c.id) ? oldNodes.get(c.id) : card(c)));
-    setBusy();
+    const grid = $('grid');
+    const nodes = list.map(c => {
+      const image = resolveCardImage(c,cards);
+      let cached = cardNodes.get(c.id);
+      if (!cached || cached.card !== c || cached.image !== image) {
+        cached = card(c,image);
+        cardNodes.set(c.id,cached);
+      }
+      updateOwner(cached);
+      return cached.node;
+    });
+    if (!nodes.length) {
+      if (grid.children.length !== 1 || grid.children[0].className !== 'empty')
+        grid.replaceChildren(el('div', 'empty', 'Ingen kort i denne visningen.'));
+    } else {
+      const old = [...grid.children];
+      // The usual ownership / automatic refresh case does not touch the DOM
+      // tree at all. Reorder only when filtering/sorting actually changes it.
+      if (old.length !== nodes.length || old.some((node,i) => node !== nodes[i])) {
+        if (typeof grid.insertBefore === 'function') {
+          const wanted = new Set(nodes);
+          for (const node of old) if (!wanted.has(node)) node.remove();
+          nodes.forEach((node,i) => {
+            if (grid.children[i] !== node) grid.insertBefore(node,grid.children[i] || null);
+          });
+        } else grid.replaceChildren(...nodes);
+      }
+    }
+    setBusy(list);
+  }
+
+  function updateOwner(entry) {
+    const {card:c,node,ownership,box,labelText} = entry;
+    const ownedClass = 'card' + (c.owned ? ' owned' : '');
+    const badge = c.owned ? '✓ Eid' : 'Mangler';
+    const saving = pending === c.id ? 'Lagrer…' : 'Eier kortet';
+    if (node.className !== ownedClass) node.className = ownedClass;
+    if (ownership.textContent !== badge) ownership.textContent = badge;
+    if (box.checked !== c.owned) box.checked = c.owned;
+    if (labelText.textContent !== saving) labelText.textContent = saving;
   }
 
   function placeholder(c, text) {
@@ -1779,20 +1848,20 @@ function createApp({
     return box;
   }
 
-  function preview(c, container) {
-    const image = resolveCardImage(c, cards);
+  function preview(c, container, image = resolveCardImage(c,cards), eager = false) {
     if (validUrl(image)) {
       const img = el('img');
-      img.loading = 'lazy';
+      img.loading = eager ? 'eager' : 'lazy';
+      img.decoding = 'async';
       img.referrerPolicy = 'no-referrer';
       img.alt = [c.name, c.set, c.number, c.variant].filter(Boolean).join(' ');
       img.addEventListener('error', () => {
-        if (isReverseHolo(c.variant)) container.replaceChildren(placeholder(c, 'Bilde ikke tilgjengelig'));
+        if (isReverseHolo(c.variant) || isHolo(c.variant)) container.replaceChildren(placeholder(c, 'Bilde ikke tilgjengelig'));
         else img.replaceWith(placeholder(c, 'Bilde ikke tilgjengelig'));
       }, {once:true});
       img.src = image;
-      if (isReverseHolo(c.variant)) {
-        const foil = el('span', 'reverse-foil');
+      if (isReverseHolo(c.variant) || isHolo(c.variant)) {
+        const foil = el('span', isReverseHolo(c.variant) ? 'reverse-foil' : 'holo-foil');
         foil.append(img);
         container.append(foil);
       } else container.append(img);
@@ -1801,7 +1870,7 @@ function createApp({
     }
   }
 
-  function card(c) {
+  function card(c,image) {
     const a = el('article', 'card' + (c.owned ? ' owned' : ''));
     a.dataset.cardId = c.id;
     const pic = el('div', 'pic');
@@ -1809,8 +1878,9 @@ function createApp({
     open.type = 'button';
     open.setAttribute('aria-label', 'Detaljer: ' + c.set + ' ' + c.number + ' ' + c.variant);
     open.addEventListener('click', () => detail(c));
-    preview(c, open);
-    pic.append(open, el('div', 'label', c.owned ? '✓ Eid' : 'Mangler'));
+    preview(c, open, image);
+    const ownership = el('div', 'label', c.owned ? '✓ Eid' : 'Mangler');
+    pic.append(open, ownership);
     if (c.imageStatus !== 'Variantbilde') pic.append(el('div', 'ref', c.imageStatus || 'Bilde ikke verifisert'));
     const info = el('div', 'info');
     info.append(el('div', 'year', (c.year || '–') + ' · ' + c.number), el('div', 'set-name', c.set), el('div', 'variant', c.variant));
@@ -1824,10 +1894,11 @@ function createApp({
     box.disabled = pending !== null || loading;
     box.setAttribute('aria-label', 'Eier ' + c.set + ' ' + c.number + ' ' + c.variant);
     box.addEventListener('change', () => save(c, box.checked));
-    label.append(box, document.createTextNode(pending === c.id ? 'Lagrer…' : 'Eier kortet'));
+    const labelText = el('span', '', pending === c.id ? 'Lagrer…' : 'Eier kortet');
+    label.append(box, labelText);
     info.append(prices, label);
     a.append(pic, info);
-    return a;
+    return {card:c,image,node:a,ownership,box,labelText};
   }
 
 
@@ -1845,7 +1916,7 @@ function createApp({
     c.owned = wanted; // Optimistic display, not confirmed storage.
     $('last').textContent = 'Lagrer i Google Sheets…';
     if (mode === 'demo') $('last').textContent = 'Lagrer i demo…';
-    render(c.id);
+    render();
     showStatus();
     try {
       const response = await activeAdapter.setOwned(c.id, wanted);
@@ -1871,7 +1942,7 @@ function createApp({
     } finally {
       if (generation === activeGeneration) {
         pending = null;
-        render(c.id);
+        render();
         showStatus();
         const matchingCard = [...$('grid').querySelectorAll('[data-card-id]')].find(n => n.dataset.cardId === c.id);
         if (matchingCard) matchingCard.querySelector('input').focus({preventScroll:true});
@@ -1887,7 +1958,7 @@ function createApp({
     const body = $('detailBody');
     body.replaceChildren();
     const imageContainer = el('div', 'detail-image');
-    preview(c, imageContainer); body.append(imageContainer);
+    preview(c, imageContainer, undefined, true); body.append(imageContainer);
     const inf = el('div', 'detail-info');
     const dl = el('dl');
     function line(k, v) {
