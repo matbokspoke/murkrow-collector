@@ -1,0 +1,1851 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" id="referrerPolicy" content="strict-origin-when-cross-origin">
+  <title>Murkrow Collector — demo preview</title>
+  <style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#f6f5fa;color:#24232e;font-size:14px}button,input,select{font:inherit}button,a,input[type=checkbox],select{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #a58aca;outline-offset:3px}header{background:white;border-bottom:1px solid #e3dfed;position:sticky;top:0;z-index:2}.head{max-width:1500px;margin:auto;padding:18px 30px;display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:flex;align-items:center;gap:12px}.mark{font-size:20px;color:#6a5088;background:#ece7f7;border-radius:12px;width:42px;height:42px;display:grid;place-items:center}.brand h1{margin:0;font-size:20px;letter-spacing:-.04em}.muted,small{color:#746e82}.brand small{font-size:12px}.actions{display:flex;gap:8px;align-items:center}.btn{border:1px solid #ddd9e7;background:white;color:#392e4a;border-radius:8px;padding:9px 13px;font-weight:600;text-decoration:none;white-space:nowrap}.btn:hover{background:#f0edf6}.btn.primary{background:#635080;color:white;border-color:#635080}.btn:disabled{opacity:.6;cursor:wait}main{max-width:1500px;margin:auto;padding:24px 30px 40px}.metrics{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:14px;margin-bottom:25px}.metric{background:white;border:1px solid #e3dfed;border-radius:12px;padding:16px 20px}.metric-label{color:#777182;font-size:12px;margin-bottom:7px}.metric strong{font-size:29px;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.metric strong small{font-size:15px;font-weight:400}.track{height:7px;border-radius:9px;background:#e9e6ef;margin-top:10px;overflow:hidden}.track span{display:block;background:#8064a8;height:100%;transition:width .18s}.progress-label{display:flex;justify-content:space-between;color:#777182;font-size:12px;margin-top:4px}.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}.tabs{display:flex;gap:5px}.tab{border:0;padding:9px 15px;border-radius:8px;background:transparent;color:#665c76;font-weight:600}.tab[aria-pressed=true]{background:#eae4f5;color:#563975}.filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.filters input,.filters select{border:1px solid #ded9e8;background:white;border-radius:8px;padding:9px 10px;min-width:0}.filters input{cursor:text}.filter-result{margin:0 0 10px;color:#777182;font-size:12px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:14px}.card{border:1px solid #e3dfed;background:white;border-radius:10px;overflow:hidden;min-width:0;display:flex;flex-direction:column}.card.owned{border-color:#8ac59e}.pic{position:relative;background:#eeebf4;display:flex;align-items:center;justify-content:center;height:235px;padding:13px}.pic button{border:0;background:transparent;padding:0;max-width:100%;height:100%}.pic img{object-fit:contain;max-width:100%;height:100%;filter:drop-shadow(0 3px 5px #0002);border-radius:5px}.placeholder{display:grid;place-items:center;border:1px dashed #c2bbd0;color:#9389a2;background:#e9e5ef;height:100%;width:140px;border-radius:8px;text-align:center;padding:10px;font-size:12px}.label{position:absolute;right:6px;top:6px;background:white;color:#625a72;padding:4px 6px;font-size:11px;font-weight:600;border-radius:5px;pointer-events:none}.owned .label{background:#e2f1e7;color:#227447}.ref{position:absolute;bottom:7px;left:7px;padding:3px 6px;border-radius:4px;background:#fff1d8;color:#7b521e;font-size:10px;font-weight:600;pointer-events:none}.info{padding:12px;display:flex;flex-direction:column;flex:1}.year{font-size:11px;color:#777182}.set-name{font-size:14px;font-weight:700;margin:4px 0;line-height:1.3;overflow-wrap:anywhere}.variant{font-size:12px;color:#746e82;margin-bottom:8px;min-height:34px;overflow-wrap:anywhere}.prices{margin-top:auto;padding:8px 0;border-top:1px solid #efedf4;display:grid;grid-template-columns:1fr auto;gap:4px;font-size:12px}.prices a,.prices span{color:#716b7f;text-decoration:none}.prices a:hover{text-decoration:underline}.prices b{font-variant-numeric:tabular-nums;font-weight:600}.own{display:flex;align-items:center;justify-content:center;gap:7px;padding:9px;border-radius:7px;background:#f4f2f8;color:#493b60;font-weight:600;font-size:12px}.owned .own{background:#e2f1e7;color:#227447}.own input{margin:0;accent-color:#34784a;width:16px;height:16px}.own input:disabled{cursor:wait}#message{background:#fff3db;border:1px solid #ead4aa;color:#745326;border-radius:8px;padding:12px 15px;margin-bottom:14px}#message[hidden]{display:none}.empty{grid-column:1/-1;text-align:center;background:white;padding:40px;border:1px dashed #d4cfdf;border-radius:10px;color:#777182}footer{margin:20px 0;color:#777182;text-align:center;font-size:12px}dialog{border:1px solid #ddd7e8;border-radius:14px;max-width:750px;width:90%;color:#24232e;padding:20px;box-shadow:0 15px 60px #0003}dialog::backdrop{background:#21182e70}.detail-header{display:flex;justify-content:space-between;align-items:start;gap:10px;margin-bottom:15px}.detail-header h2{margin:0;font-size:20px}.detail-body{display:flex;align-items:start;gap:20px}.detail-body img{width:200px;object-fit:contain;border-radius:7px}.detail-info{min-width:0;flex:1}.detail-info dl{display:grid;grid-template-columns:125px 1fr;gap:6px;margin:0 0 12px}.detail-info dt{color:#746e82}.detail-info dd{margin:0;overflow-wrap:anywhere}.detail-info a{color:#5a427e}.detail-note{background:#f6f3fa;padding:10px;border-radius:7px;white-space:pre-wrap}
+
+[hidden]{display:none!important}.entry{max-width:600px;margin:70px auto;background:white;border:1px solid #e3dfed;border-radius:12px;padding:36px;box-shadow:0 8px 24px #35224609}.entry h2{font-size:25px;margin-top:0;letter-spacing:-.03em}.entry p{line-height:1.5;color:#746e82;margin:12px 0}.entry .btn{margin:8px 0 12px}.entry .btn:disabled{cursor:not-allowed}.entry hr{border:0;border-top:1px solid #efedf4;margin:20px 0}.demo-banner{display:flex;align-items:center;justify-content:space-between;gap:16px;background:#ede7f8;color:#53416c;border:1px solid #ded2f1;border-radius:9px;padding:11px 15px;margin-bottom:16px}.demo-banner strong{font-size:13px}.demo-banner p{margin:3px 0 0;font-size:12px}.demo-tag{font-size:11px;background:#ede7f8;color:#563975;border-radius:5px;padding:4px 7px;font-weight:700;letter-spacing:.03em}.placeholder{overflow-wrap:anywhere}.placeholder span{font-weight:700}.placeholder small{display:block;margin-top:8px}
+
+#entryStatus:not([hidden]){background:#fff3db;border:1px solid #ead4aa;color:#745326;padding:10px 12px;border-radius:8px}#modeTag.live-tag{color:#22683e;background:#e2f1e7}.entry #cancelConnect{margin-left:6px}
+
+
+/* Responsive collection: preserve desktop layout; compact controls and touch targets on phones. */
+.result-line{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.result-line .filter-result{margin:0}
+.detail-image{flex:0 0 200px;max-width:100%;min-width:0}
+.detail-image .placeholder{width:100%;aspect-ratio:63/88;height:auto}
+.pic button{display:flex;align-items:center;justify-content:center;min-width:0;width:100%}
+.pic .placeholder{width:min(140px,100%);height:auto;aspect-ratio:63/88}
+.ref{max-width:calc(100% - 14px);overflow-wrap:anywhere}
+#printSheet{display:none}
+@media(max-width:860px){
+ .head{padding:14px 20px;flex-wrap:wrap}
+ .actions{flex-wrap:wrap}
+ main{padding:20px}
+ .metrics{gap:10px}
+ .metric{padding:14px}
+ .metric strong{font-size:24px}
+}
+@media(max-width:600px){
+ header{position:static}
+ .head{padding:12px;gap:10px}
+ .brand{flex-wrap:wrap;gap:8px;min-width:0}
+ .brand h1{font-size:18px}
+ .mark{width:36px;height:36px}
+ .actions{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .actions small,.actions a{grid-column:1/-1;text-align:center}
+ .actions .btn,.btn,.tab{min-height:44px;white-space:normal}
+ main{padding:12px 12px 24px}
+ .entry{margin:24px auto;padding:20px}
+ .entry .btn{width:100%}
+ .entry #cancelConnect{margin-left:0}
+ .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:16px}
+ .metric:first-child{grid-column:1/-1}
+ .metric{min-width:0;padding:12px;overflow-wrap:anywhere}
+ .metric strong{font-size:22px}
+ .line,.filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);width:100%}
+ .line{grid-template-columns:1fr;gap:9px}
+ .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .filters input{grid-column:1/-1}
+ .filters input,.filters select{width:100%;min-height:44px;font-size:16px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .pic{padding:8px;height:auto;aspect-ratio:0.83;min-width:0}
+ .pic button{height:100%;width:100%;min-width:0}
+ .pic img{width:100%;height:100%;object-fit:contain}
+ .pic .placeholder{max-height:100%;max-width:100%;font-size:10px;padding:5px}
+ .info{padding:8px}
+ .set-name{font-size:13px}
+ .variant{min-height:0}
+ .prices{font-size:11px;grid-template-columns:minmax(0,1fr) auto;gap:4px}
+ .prices a,.prices span{overflow-wrap:anywhere}
+ .own{min-height:44px;padding:6px;gap:5px;text-align:center}
+ dialog{width:calc(100% - 24px);max-height:calc(100dvh - 24px);padding:14px;overflow:auto}
+ .detail-header h2{font-size:18px}
+ .detail-body{flex-direction:column;gap:12px}
+ .detail-image{flex:auto;width:140px;margin:auto}
+ .detail-body img{width:100%}
+ .detail-info{width:100%}
+ .detail-info dl{grid-template-columns:minmax(85px,1fr) minmax(0,1.3fr);font-size:12px}
+}
+@media(max-width:350px){
+ .grid{grid-template-columns:1fr}
+ .pic{height:240px;aspect-ratio:auto}
+}
+@page{size:A4 portrait;margin:8mm}
+@media print{
+ body>*{display:none!important}
+ #printSheet:not([hidden]){display:block!important}
+ .print-page{display:grid;grid-template-columns:repeat(3,63mm);grid-auto-rows:88mm;justify-content:center;break-after:page;gap:0}
+ .print-page:last-child{break-after:auto}
+ .print-card{width:63mm;height:88mm;box-sizing:border-box;border:.3mm solid #222;padding:5mm;color:#000;background:white;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:3mm;break-inside:avoid;overflow-wrap:anywhere;overflow:hidden}
+ .print-caption,.print-id{font-size:9pt;letter-spacing:.04em}
+ .print-set{font-size:13pt;line-height:1.2}
+ .print-number{font-size:20pt;font-weight:700}
+ .print-variant{font-size:12pt;font-weight:600;border-top:.3mm solid #222;padding-top:3mm}
+}
+
+</style>
+</head>
+<body>
+<header>
+  <div class="head">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">▱</span>
+      <div><h1>Murkrow Collector</h1><small>English master set</small></div>
+      <span id="modeTag" class="demo-tag" hidden>DEMO</span>
+    </div>
+    <div class="actions" id="actions" hidden>
+      <small id="last" aria-live="polite">–</small>
+      <button id="refresh" class="btn">Oppdater</button>
+      <button id="exitDemo" class="btn">Avslutt demo</button>
+      <a class="btn primary" id="sheetLink" target="_blank" rel="noopener noreferrer" hidden>Åpne Google Sheets</a>
+    </div>
+  </div>
+</header>
+<main>
+  <section class="entry" id="entry" aria-labelledby="entryTitle">
+    <h2 id="entryTitle">Murkrow Collector – demoversjon</h2>
+    <p>Google Sheets blir samlingens database. Kort, priser og eierstatus er private.</p>
+    <button id="connect" class="btn primary" disabled aria-describedby="connectInfo">Koble til Google Sheets</button>
+    <button id="cancelConnect" class="btn" hidden>Avbryt tilkobling</button>
+    <p><small id="connectInfo">Google-tilkoblingen er ikke konfigurert ennå. Ingen Google-tilgang brukes.</small></p>
+    <p id="entryStatus" role="status" aria-live="polite" hidden></p>
+    <hr>
+    <h3>Prøv designet</h3>
+    <p>Demoen inneholder kun oppdiktede testkort og priser. Avhukninger lagres kun i demosesjonen.</p>
+    <button id="startDemo" class="btn">Prøv demo</button>
+  </section>
+
+  <section id="collection" hidden aria-label="Samlingen">
+    <div class="demo-banner" id="demoBanner">
+      <div><strong>Demomodus — kun testdata</strong><p>Kort, summer og avhukninger er oppdiktet. Google Sheets endres ikke.</p></div>
+    </div>
+    <div id="message" role="status" aria-live="polite" hidden></div>
+    <section class="metrics" aria-label="Samlingsoversikt">
+      <div class="metric">
+        <div class="metric-label">Fullført mastersett</div>
+        <strong><span id="owned">–</span> <small id="total"></small></strong>
+        <div class="track" role="progressbar" id="progress" aria-label="Fullført mastersett" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="bar" style="width:0%"></span></div>
+        <div class="progress-label"><span id="pct">–</span><span id="remaining">–</span></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Samlingsverdi</div>
+        <strong id="value">–</strong>
+        <div><small id="ownedCoverage">Collectr · USD</small></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Estimert gjenstående kostnad</div>
+        <strong id="cost">–</strong>
+        <div><small id="coverage">Collectr · USD</small></div>
+      </div>
+    </section>
+    <div class="line">
+      <div class="tabs" aria-label="Eierstatus">
+        <button class="tab" data-filter="all" aria-pressed="true">Alle</button>
+        <button class="tab" data-filter="owned" aria-pressed="false">Eid</button>
+        <button class="tab" data-filter="missing" aria-pressed="false">Mangler</button>
+      </div>
+      <div class="filters">
+        <input id="search" type="search" placeholder="Søk sett, nummer, variant…" aria-label="Søk">
+        <select id="set" aria-label="Sett"><option value="">Alle sett</option></select>
+        <select id="sort" aria-label="Sorter">
+          <option value="year">Utgivelsesår</option>
+          <option value="price-asc">Laveste Collectr-pris</option>
+          <option value="price-desc">Høyeste Collectr-pris</option>
+          <option value="set">Sett A–Å</option>
+        </select>
+      </div>
+    </div>
+    <div class="result-line">
+      <p class="filter-result" id="result" aria-live="polite"></p>
+      <button id="printMissing" class="btn" disabled>Print manglende kort</button>
+    </div>
+    <section class="grid" id="grid" aria-label="Kort"><div class="empty">Laster testkort…</div></section>
+    <footer id="collectionFooter">Demo: alle priser er fiktive, oppgitt i USD. eBay-feltet viser sist funnet dokumenterte salg, ikke nødvendigvis siste eBay-salg.</footer>
+  </section>
+</main>
+<dialog id="details" aria-labelledby="detailTitle">
+  <div class="detail-header">
+    <div><h2 id="detailTitle"></h2><small id="detailSubtitle"></small></div>
+    <button id="closeDetails" class="btn" aria-label="Lukk detaljer">Lukk</button>
+  </div>
+  <div class="detail-body" id="detailBody"></div>
+</dialog>
+<section id="printSheet" hidden aria-label="Utskriftsark"></section>
+<noscript><p>JavaScript må være aktivert for å bruke Murkrow Collector.</p></noscript>
+<script type="module">
+const __m_config = (() => {
+// Public browser configuration only. Leave blank until the owner approves the
+// dedicated Google Cloud project and its file-specific OAuth configuration.
+// Never put credentials, tokens, passwords, a client secret, or a Sheet ID here.
+const GOOGLE_CONFIG = Object.freeze({
+  clientId: '',
+  apiKey: '', // restricted browser key, not a secret; see project/reports/02-auth.md
+  appId: '', // numeric Google Cloud project number, same project as clientId
+});
+
+
+return {GOOGLE_CONFIG};
+})();
+const __m_collection = (() => {
+// Pure collection functions. Unknown prices are kept distinct from a real $0.
+function isPrice(value) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
+
+function usd(value) {
+  return isPrice(value) ? '$' + value.toFixed(2) : '–';
+}
+
+/**
+ * Returns only the visible cards, in a new sorted array. The input is never reordered.
+ * Missing prices sort last regardless of price-sort direction.
+ */
+function filterCards(cards, { filter = 'all', term = '', set = '', sort = 'year' } = {}) {
+  const query = String(term).trim().toLocaleLowerCase('nb');
+  const byRow = (a, b) => {
+    const ar = Number.isFinite(a.row) ? a.row : Number.MAX_SAFE_INTEGER;
+    const br = Number.isFinite(b.row) ? b.row : Number.MAX_SAFE_INTEGER;
+    return ar - br || String(a.id).localeCompare(String(b.id));
+  };
+  const byYear = (a, b) => {
+    const ay = Number.isFinite(a.year) ? a.year : Number.MAX_SAFE_INTEGER;
+    const by = Number.isFinite(b.year) ? b.year : Number.MAX_SAFE_INTEGER;
+    return ay - by || byRow(a, b);
+  };
+  return cards.filter(c =>
+    (filter === 'all' || (filter === 'owned' && c.owned === true) ||
+      (filter === 'missing' && c.owned === false)) &&
+    (!set || c.set === set) &&
+    [c.name, c.set, c.number, c.variant, c.year, c.id].filter(v => v != null)
+      .join(' ').toLocaleLowerCase('nb').includes(query)
+  ).sort((a, b) => {
+    if (sort === 'price-asc' || sort === 'price-desc') {
+      if (!isPrice(a.collectr)) return isPrice(b.collectr) ? 1 : byYear(a, b);
+      if (!isPrice(b.collectr)) return -1;
+      const delta = sort === 'price-asc' ? a.collectr - b.collectr : b.collectr - a.collectr;
+      return delta || byYear(a, b);
+    }
+    if (sort === 'set') return String(a.set).localeCompare(String(b.set), 'nb') || byYear(a, b);
+    return byYear(a, b);
+  });
+}
+
+function summarize(cards) {
+  const ownedCards = cards.filter(c => c.owned === true);
+  const missingCards = cards.filter(c => c.owned === false);
+  const owned = ownedCards.length;
+  const missing = missingCards.length;
+  const total = cards.length;
+  const withoutPrice = list => list.filter(c => !isPrice(c.collectr)).length;
+  const sum = list => {
+    const known = list.filter(c => isPrice(c.collectr));
+    // If the group exists but all its prices are unknown, display an unknown total.
+    return list.length && !known.length ? null : known.reduce((s, c) => s + c.collectr, 0);
+  };
+  return {
+    owned, total, missing,
+    pct: total ? Math.round(100 * owned / total) : 0,
+    ownedValue: sum(ownedCards),
+    missingValue: sum(missingCards),
+    ownedWithoutPrice: withoutPrice(ownedCards),
+    missingWithoutPrice: withoutPrice(missingCards),
+  };
+}
+
+function safeHttps(value) {
+  if (typeof value !== 'string') return '';
+  const s = value.trim();
+  if (!/^https:\/\/[^\s]+$/i.test(s) || /[\x00-\x1f\x7f]/.test(s)) return '';
+  try {
+    const url = new URL(s);
+    return url.protocol === 'https:' && url.hostname && !url.username && !url.password ? s : '';
+  } catch {
+    return '';
+  }
+}
+
+
+return {isPrice,usd,filterCards,summarize,safeHttps};
+})();
+const __m_demo = (() => {
+// Fictitious demo only: no actual cards, market prices, collection state, or real links.
+const DEMO_ROWS = [
+  ['Alfa', 2001, 'D01/D99', 'Normal', 2.15, 2.50, 2.00, true],
+  ['Alfa', 2001, 'D01/D99', '1st Edition', 7.00, 8.50, 7.75, false],
+  ['Bravo', 2004, 'D12/D99', 'Holo', 12.00, 14.00, 11.00, false],
+  ['Bravo', 2004, 'D12/D99', 'Reverse Holo', 4.45, 5.00, 4.20, true],
+  ['Charlie', 2009, 'D27/D99', 'Normal', 1.10, 1.25, null, true],
+  ['Charlie', 2009, 'D27/D99', 'Stamped', 10.00, null, 9.00, false],
+  ['Delta', 2014, 'D18/D99', 'Normal', 0.60, 0.75, 0.55, false],
+  ['Delta', 2014, 'D18/D99', 'Reverse Holo', 1.75, 2.25, 1.50, false],
+  ['Echo', 2020, 'D44/D99', 'Normal', 0.35, 0.50, 0.40, true],
+  ['Echo', 2020, 'D44/D99', 'Reverse Holo', 0.90, 1.00, 0.85, false],
+  ['Foxtrot', 2025, 'D70/D99', 'Promo', null, null, null, false],
+  ['Foxtrot', 2025, 'D70/D99', 'Stamped', 3.00, 3.75, 3.25, true],
+];
+
+function demoCards() {
+  return DEMO_ROWS.map(([set, year, number, variant, pc, collectr, ebay, owned], i) => ({
+    id: 'DEMO-' + String(i + 1).padStart(4, '0'),
+    row: i + 9, owned, year, set: 'Eksempelsett ' + set,
+    number, variant, name: 'Murkrow – demokort',
+    pc, collectr, ebay,
+    saleDate: '', condition: '', priceAge: '', collectrDate: '',
+    note: 'Fiktive testdata. Dette er ikke et virkelig kort eller markedspris.',
+    pcLink: '', collectrLink: '', saleLink: '', ebayLink: '',
+    image: '', imageStatus: 'Demobilde', imageSource: '',
+  }));
+}
+
+/** A per-instance, in-memory adapter. Demo changes never persist or leave the browser. */
+function createDemoAdapter() {
+  const cards = demoCards();
+  return {
+    async getCollection() {
+      return {
+        cards: cards.map(c => ({ ...c })),
+        issues: [],
+        loadedAt: new Date().toISOString(),
+      };
+    },
+    async setOwned(id, owned) {
+      if (typeof id !== 'string' || !/^DEMO-\d{4,}$/.test(id) || typeof owned !== 'boolean') {
+        throw new Error('Ugyldig demokort-ID eller eierstatus.');
+      }
+      const matches = cards.filter(c => c.id === id);
+      if (matches.length !== 1) throw new Error('Demokortet ble ikke funnet eller er ikke unikt.');
+      matches[0].owned = owned;
+      return { id, owned };
+    },
+  };
+}
+
+
+return {createDemoAdapter};
+})();
+const __m_sheets = (() => {
+// Pure parsing / validation preparation for the future Google Sheets adapter.
+// No network requests, sheet IDs, storage, or writes exist in v0.1.
+const { isPrice, safeHttps } = __m_collection;
+
+const SHEET_NAME = 'Master set';
+const HEADER_ROW = 8;
+const HEADERS = Object.freeze({
+  owned: 'Har', year: 'År', set: 'Set', number: 'Nr.', variant: 'Variant', name: 'Kort',
+  pc: 'PriceCharting (USD)', collectr: 'Collectr (USD)', ebay: 'eBay sist funnet (USD)',
+  saleDate: 'Salgsdato', condition: 'Tilstand', pcLink: 'PriceCharting kilde',
+  collectrLink: 'Collectr kilde', saleLink: 'eBay salgskilde (PC)', ebayLink: 'eBay solgte (søk)',
+  priceAge: 'PC kildealder', collectrDate: 'Collectr prisdato', note: 'Merknad',
+  id: 'Card ID', image: 'Bilde-URL', imageStatus: 'Bildestatus', imageSource: 'Bildekilde',
+});
+
+function validCardId(id) {
+  return typeof id === 'string' && /^MRK-\d{4,}$/.test(id);
+}
+
+function rawValue(cell) {
+  const v = cell?.effectiveValue;
+  if (!v) return null;
+  if (Object.hasOwn(v, 'numberValue')) return v.numberValue;
+  if (Object.hasOwn(v, 'boolValue')) return v.boolValue;
+  if (Object.hasOwn(v, 'stringValue')) return v.stringValue;
+  return null; // Includes formula errors.
+}
+
+function display(cell) {
+  return typeof cell?.formattedValue === 'string'
+    ? cell.formattedValue.trim()
+    : String(rawValue(cell) ?? '').trim();
+}
+
+function cellLink(cell) {
+  // CellData.hyperlink is absent for multi-link cells; never choose one arbitrarily.
+  return safeHttps(cell?.hyperlink || display(cell));
+}
+
+/**
+ * Parse one rectangular Sheets API GridData range containing the full header and all cards.
+ * Request rowData.values(effectiveValue,formattedValue,hyperlink), startRow, startColumn.
+ * Source row is one-based; cols are absolute zero-based column indices.
+ * Duplicate IDs are all excluded, including their first occurrence.
+ *
+ * @param {object} grid GridData (sheet.data[0] of spreadsheets.get response)
+ * @param {object} [options] {headerRow: one-based (default 8)}
+ * @returns {{cards: object[], issues: string[], duplicateIds: Set<string>, cols: object}}
+ */
+function parseSheetGrid(grid, { headerRow = HEADER_ROW } = {}) {
+  const rows = grid?.rowData;
+  const startRow = grid?.startRow ?? 0;
+  const startColumn = grid?.startColumn ?? 0;
+  const headerIndex = headerRow - startRow - 1;
+  if (!Array.isArray(rows) || !Number.isInteger(headerRow) || headerRow < 1 ||
+      !Number.isInteger(startRow) || startRow < 0 ||
+      !Number.isInteger(startColumn) || startColumn < 0 ||
+      headerIndex < 0 || headerIndex >= rows.length) {
+    throw new Error('Finner ikke overskriftsraden i Google Sheets.');
+  }
+  const labels = (rows[headerIndex]?.values ?? []).map(display);
+  const positions = {}, cols = {};
+  for (const [key, label] of Object.entries(HEADERS)) {
+    const found = labels.flatMap((v, i) => v === label ? [i] : []);
+    if (found.length !== 1) throw new Error(found.length ? 'Duplisert kolonne ' + label + '.' : 'Mangler kolonnen ' + label + '.');
+    positions[key] = found[0];
+    cols[key] = startColumn + found[0];
+  }
+
+  const issues = [], cards = [], seen = new Set(), duplicateIds = new Set();
+  for (let i = headerIndex + 1; i < rows.length; i++) {
+    const row = startRow + i + 1;
+    const values = rows[i]?.values ?? [];
+    const cell = k => values[positions[k]];
+    const get = k => display(cell(k));
+    const raw = k => rawValue(cell(k));
+    const link = k => cellLink(cell(k));
+    const money = k => isPrice(raw(k)) ? raw(k) : null;
+    const id = get('id');
+    if (!id && !get('set') && !get('number') && !get('variant') && !get('name')) continue;
+
+    // Count duplicate IDs even when a competing row has other invalid fields.
+    if (validCardId(id)) {
+      if (seen.has(id)) {
+        if (!duplicateIds.has(id)) issues.push('Dublett-ID: ' + id);
+        duplicateIds.add(id);
+      }
+      seen.add(id);
+    }
+    if (!validCardId(id) || !get('set') || !get('number')) {
+      issues.push('Rad ' + row + ' mangler gyldig Card ID, set eller kortnummer.');
+      continue;
+    }
+    const owned = raw('owned');
+    // A non-boolean checkbox is an invalid status, not a genuine missing card.
+    if (typeof owned !== 'boolean') {
+      issues.push('Rad ' + row + ' mangler gyldig avkryssing for Har.');
+      continue;
+    }
+    const year = raw('year');
+    cards.push({
+      id, row, owned,
+      year: Number.isInteger(year) && year > 0 ? year : null,
+      set: get('set'), number: get('number'), variant: get('variant'), name: get('name'),
+      pc: money('pc'), collectr: money('collectr'), ebay: money('ebay'),
+      saleDate: get('saleDate'), condition: get('condition'), priceAge: get('priceAge'),
+      collectrDate: get('collectrDate'), note: get('note'),
+      pcLink: link('pcLink'), collectrLink: link('collectrLink'), saleLink: link('saleLink'),
+      ebayLink: link('ebayLink'), image: link('image'), imageStatus: get('imageStatus'),
+      imageSource: link('imageSource'),
+    });
+  }
+  return { cards: cards.filter(c => !duplicateIds.has(c.id)), issues, duplicateIds, cols };
+}
+
+/** Resolve a validated target within a freshly parsed range; never take a row from UI. */
+function findOwnedTarget(parsed, id) {
+  if (!validCardId(id)) throw new Error('Ugyldig kort-ID.');
+  const matches = parsed.cards.filter(c => c.id === id);
+  if (parsed.duplicateIds.has(id) || matches.length !== 1) {
+    throw new Error('Kort-ID er ikke unik eller ble ikke funnet. Oppdater visningen.');
+  }
+  // Range indices are intentionally explicit for future Sheets API integration.
+  return { row: matches[0].row, column: parsed.cols.owned, owned: matches[0].owned };
+}
+
+
+return {SHEET_NAME,HEADER_ROW,HEADERS,validCardId,parseSheetGrid,findOwnedTarget};
+})();
+const __m_auth = (() => {
+// Google Identity Services + Google Picker, loaded only after a user gesture.
+// Tokens and the selected spreadsheet stay in this closure, never in storage,
+// URL fragments, logs, or state exposed to the browser UI.
+const { GOOGLE_CONFIG } = __m_config;
+
+const DRIVE_FILE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const SPREADSHEET_MIME = 'application/vnd.google-apps.spreadsheet';
+const EXPIRY_MARGIN_MS = 30_000;
+const SCRIPT_TIMEOUT = 20_000;
+const AUTH_TIMEOUT = 120_000;
+const PICKER_TIMEOUT = 180_000;
+const REVOKE_TIMEOUT = 4_000;
+
+function authError(code, message) {
+  const error = new Error(message);
+  error.code = code;
+  return error;
+}
+
+function normalizeConfig(config) {
+  const clean = key => typeof config?.[key] === 'string' ? config[key].trim() : '';
+  return Object.freeze({clientId:clean('clientId'), apiKey:clean('apiKey'), appId:clean('appId')});
+}
+
+function validConfig(c) {
+  return /^[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(c.clientId) &&
+    /^[a-zA-Z0-9_-]{15,}$/.test(c.apiKey) &&
+    /^\d+$/.test(c.appId);
+}
+
+function sdkError() {
+  return authError('SDK_UNAVAILABLE', 'Google-integrasjonen kunne ikke lastes. Prøv igjen.');
+}
+
+function loadScript(doc, src, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    if (!doc?.head || typeof doc.createElement !== 'function') {
+      reject(sdkError());
+      return;
+    }
+    const script = doc.createElement('script');
+    script.src = src;
+    script.async = true;
+    script.defer = true;
+    script.referrerPolicy = 'strict-origin-when-cross-origin';
+    let settled = false;
+    const settle = (ok) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      script.onload = null;
+      script.onerror = null;
+      if (ok) resolve();
+      else {
+        script.remove();
+        reject(sdkError());
+      }
+    };
+    const timer = setTimeout(() => settle(false), timeoutMs);
+    script.onload = () => settle(true);
+    script.onerror = () => settle(false);
+    try {
+      doc.head.append(script);
+    } catch {
+      settle(false);
+    }
+  });
+}
+
+async function loadGoogleSdks({windowObject:w, documentObject:d, timeoutMs}) {
+  if (!w || !d) throw sdkError();
+  await Promise.all([
+    w.google?.accounts?.oauth2?.initTokenClient ? Promise.resolve() :
+      loadScript(d, 'https://accounts.google.com/gsi/client', timeoutMs),
+    w.gapi?.load ? Promise.resolve() :
+      loadScript(d, 'https://apis.google.com/js/api.js', timeoutMs),
+  ]);
+  if (!w.google?.accounts?.oauth2?.initTokenClient || !w.gapi?.load) throw sdkError();
+  if (!w.google?.picker?.PickerBuilder) {
+    await new Promise((resolve, reject) => {
+      let settled = false;
+      const finish = ok => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (ok) resolve(); else reject(sdkError());
+      };
+      const timer = setTimeout(() => finish(false), timeoutMs);
+      try {
+        w.gapi.load('picker', {
+          callback: () => finish(true),
+          onerror: () => finish(false),
+          timeout: timeoutMs,
+          ontimeout: () => finish(false),
+        });
+      } catch {
+        finish(false);
+      }
+    });
+  }
+  const oauth = w.google?.accounts?.oauth2;
+  const picker = w.google?.picker;
+  if (!oauth?.initTokenClient || !picker?.PickerBuilder || !picker?.DocsView) throw sdkError();
+  return {oauth, picker};
+}
+
+function exactScope(scope) {
+  // Explicitly reject missing or *additional* scopes, even if Google grants
+  // drive.file and a scope from a previous authorization.
+  if (typeof scope !== 'string') return false;
+  const scopes = new Set(scope.trim().split(/\s+/).filter(Boolean));
+  return scopes.size === 1 && scopes.has(DRIVE_FILE_SCOPE);
+}
+
+function usableToken(value) {
+  return typeof value === 'string' && value.length > 0 &&
+    !/[\s\x00-\x1f\x7f]/u.test(value);
+}
+
+function sdkLibrariesValid(sdk) {
+  return typeof sdk?.oauth?.initTokenClient === 'function' &&
+    typeof sdk?.picker?.PickerBuilder === 'function' &&
+    typeof sdk?.picker?.DocsView === 'function';
+}
+
+function pickerOrigin(windowObject) {
+  try {
+    const origin = (windowObject.top || windowObject).location.origin;
+    const u = new URL(origin);
+    if (u.origin !== origin || (u.protocol !== 'https:' &&
+        !(u.protocol === 'http:' && ['localhost','127.0.0.1','[::1]'].includes(u.hostname)))) {
+      throw new Error();
+    }
+    return origin;
+  } catch {
+    // Embedded in an untrusted/cross-origin window, or non-web file:// origin.
+    throw authError('PICKER_INVALID','Åpne samleverktøyet direkte på en godkjent HTTPS- eller lokal adresse.');
+  }
+}
+
+/**
+ * Browser session. The SDK loader/clock/time limits are injectable for tests.
+ * prepare() is deliberately separate from connect(): loading scripts can outlast
+ * transient user activation, while Google's popup must start on a real click.
+ * A UI may first prepare, then request a second click to call connect().
+ */
+function createGoogleSession({
+  config = GOOGLE_CONFIG,
+  windowObject = globalThis.window,
+  documentObject = globalThis.document,
+  loadSdks = loadGoogleSdks,
+  now = Date.now,
+  scriptTimeoutMs = SCRIPT_TIMEOUT,
+  authTimeoutMs = AUTH_TIMEOUT,
+  pickerTimeoutMs = PICKER_TIMEOUT,
+  revokeTimeoutMs = REVOKE_TIMEOUT,
+} = {}) {
+  const cfg = normalizeConfig(config);
+  const configured = validConfig(cfg);
+  let sdk;
+  let preparing;
+  let attempt = null;
+  let session = null;
+  let generation = 0;
+  let attemptSerial = 0;
+  // A revocation can affect *all* scopes for the dedicated OAuth app. Don't
+  // initiate a fresh popup until it has finished (or hit its bounded timeout).
+  let revocations = 0;
+
+  function prepare() {
+    if (!configured) return Promise.reject(authError('CONFIG_REQUIRED', 'Google-integrasjonen må konfigureres før tilkobling.'));
+    if (sdk) return Promise.resolve();
+    if (!preparing) {
+      preparing = Promise.resolve().then(() => loadSdks({
+        windowObject, documentObject, timeoutMs:scriptTimeoutMs,
+      })).then(result => {
+        if (!sdkLibrariesValid(result)) throw sdkError();
+        sdk = result;
+      }).catch(() => {
+        // No SDK-provided error details: they may include sensitive values.
+        throw sdkError();
+      }).finally(() => { preparing = undefined; });
+    }
+    return preparing;
+  }
+
+  function revoke(token) {
+    if (!usableToken(token) || typeof sdk?.oauth?.revoke !== 'function') return Promise.resolve({revoked:false});
+    revocations++;
+    return new Promise(resolve => {
+      let settled = false;
+      const finish = revoked => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        revocations--;
+        resolve({revoked});
+      };
+      const timer = setTimeout(() => finish(false), revokeTimeoutMs);
+      try {
+        sdk.oauth.revoke(token, result => finish(result?.successful === true || result?.error === 'invalid_token'));
+      } catch {
+        finish(false);
+      }
+    });
+  }
+
+  function hidePicker(active) {
+    if (!active?.picker) return;
+    const picker = active.picker;
+    active.picker = undefined;
+    try { picker.setVisible(false); } catch { /* never log SDK errors */ }
+  }
+
+  function clearAttempt(active) {
+    clearTimeout(active.timer);
+    active.timer = undefined;
+    if (attempt === active) attempt = null;
+    hidePicker(active);
+  }
+
+  function rejectAttempt(active, error) {
+    if (attempt !== active) return;
+    const token = active.token;
+    active.token = undefined;
+    clearAttempt(active);
+    // Clear locally first. Revoke best-effort only if Google returned a
+    // token that we can use; canceled requests may not produce one.
+    const revocation = token ? revoke(token) : Promise.resolve({revoked:false});
+    active.reject(error);
+    return revocation;
+  }
+
+  function expiryOf(response) {
+    const seconds = typeof response?.expires_in === 'number' ||
+      typeof response?.expires_in === 'string' ? Number(response.expires_in) : NaN;
+    if (!Number.isFinite(seconds) || seconds <= EXPIRY_MARGIN_MS / 1000) return null;
+    const expiry = now() + seconds * 1000 - EXPIRY_MARGIN_MS;
+    return Number.isSafeInteger(expiry) && expiry > now() ? expiry : null;
+  }
+
+  function showPicker(active, expiry) {
+    const p = sdk.picker;
+    clearTimeout(active.timer);
+    active.timer = setTimeout(() => {
+      rejectAttempt(active, authError('PICKER_TIMEOUT','Filvalget tok for lang tid. Prøv igjen.'));
+    }, pickerTimeoutMs);
+    active.phase = 'picker';
+    try {
+      const origin = active.origin;
+      const view = new p.DocsView(p.ViewId.SPREADSHEETS)
+        .setMimeTypes(SPREADSHEET_MIME)
+        .setIncludeFolders(false)
+        .setSelectFolderEnabled(false)
+        .setMode(p.DocsViewMode.LIST);
+      const builder = new p.PickerBuilder()
+        .addView(view)
+        .setOAuthToken(active.token)
+        .setDeveloperKey(cfg.apiKey)
+        .setAppId(cfg.appId)
+        .setOrigin(origin)
+        .setCallback(data => {
+          if (attempt !== active) return;
+          const action = data?.[p.Response.ACTION];
+          if (action === p.Action.CANCEL) {
+            rejectAttempt(active, authError('PICKER_CANCELED','Filvalget ble avbrutt.'));
+            return;
+          }
+          if ((p.Action.ERROR && action === p.Action.ERROR) || action === 'error') {
+            rejectAttempt(active, authError('PICKER_FAILED','Google Picker kunne ikke velge filen. Prøv igjen.'));
+            return;
+          }
+          if (action !== p.Action.PICKED) return;
+          if (now() >= expiry) {
+            rejectAttempt(active, authError('AUTH_REQUIRED','Google-tilgangen har utløpt. Koble til på nytt.'));
+            return;
+          }
+          const docs = data?.[p.Response.DOCUMENTS];
+          const doc = Array.isArray(docs) && docs.length === 1 ? docs[0] : null;
+          const id = doc?.[p.Document.ID];
+          const mime = doc?.[p.Document.MIME_TYPE];
+          // MIME type is formally optional in Google's response object: fail
+          // closed rather than assuming unknown file types are Sheets.
+          if (typeof id !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(id) ||
+              mime !== SPREADSHEET_MIME || doc?.driveSuccess === false ||
+              doc?.driveError) {
+            rejectAttempt(active, authError('PICKER_INVALID','Velg ett gyldig Google-regneark.'));
+            return;
+          }
+          session = {token:active.token, spreadsheetId:id, expiry};
+          active.token = undefined;
+          clearAttempt(active);
+          active.resolve({spreadsheetId:id});
+        });
+      active.picker = builder.build();
+      active.picker.setVisible(true);
+    } catch (error) {
+      rejectAttempt(active, error?.code === 'PICKER_INVALID' ? error : authError('PICKER_FAILED','Google Picker kunne ikke åpnes. Prøv igjen.'));
+    }
+  }
+
+  function startTokenFlow() {
+    if (attempt || revocations) {
+      return Promise.reject(authError('BUSY','En Google-tilkobling er allerede i gang. Vent litt.'));
+    }
+    let origin;
+    try { origin = pickerOrigin(windowObject); }
+    catch (error) { return Promise.reject(error); }
+    return new Promise((resolve, reject) => {
+      const active = {resolve, reject, phase:'auth', origin, serial:++attemptSerial, tokenSeen:false};
+      attempt = active;
+      active.timer = setTimeout(() => {
+        rejectAttempt(active, authError('AUTH_TIMEOUT','Google-innloggingen tok for lang tid. Prøv igjen.'));
+      }, authTimeoutMs);
+      try {
+        const client = sdk.oauth.initTokenClient({
+          client_id:cfg.clientId,
+          scope:DRIVE_FILE_SCOPE,
+          include_granted_scopes:false,
+          callback:response => {
+            if (attempt !== active || active.phase !== 'auth') {
+              // A canceled popup or timeout may still return a newly issued
+              // access token. Revoke it best-effort only if no subsequent
+              // attempt/session has started. Google revoke applies to the
+              // app's grants, so an old callback must never revoke a newer
+              // authorization. The serial also blocks revocation if a newer
+              // attempt has already finished or been canceled. In all cases,
+              // stale tokens are never adopted as local session state.
+              if (attempt !== active && !attempt && !session &&
+                  active.serial === attemptSerial && !active.tokenSeen &&
+                  !response?.error && usableToken(response?.access_token)) {
+                active.tokenSeen = true;
+                void revoke(response.access_token);
+              }
+              return;
+            }
+            active.tokenSeen = usableToken(response?.access_token);
+            if (response?.error) {
+              const denied = response.error === 'access_denied';
+              rejectAttempt(active, authError(denied ? 'AUTH_CANCELED' : 'AUTH_FAILED',
+                denied ? 'Google-tilgangen ble avvist.' : 'Google-innloggingen mislyktes.'));
+              return;
+            }
+            // Retain only in active attempt memory before validation/selection,
+            // for best-effort revocation if the narrower grant was not honored.
+            if (usableToken(response?.access_token)) active.token = response.access_token;
+            if (!exactScope(response?.scope)) {
+              rejectAttempt(active, authError('SCOPE_MISMATCH','Google ga ikke nøyaktig den forespurte filtilgangen.'));
+              return;
+            }
+            const expiry = expiryOf(response);
+            if (!active.token || !expiry ||
+                typeof response?.token_type !== 'string' || response.token_type.toLowerCase() !== 'bearer') {
+              rejectAttempt(active, authError('AUTH_FAILED','Google returnerte ikke gyldig tilgang.'));
+              return;
+            }
+            showPicker(active, expiry);
+          },
+          error_callback:error => {
+            if (attempt !== active || active.phase !== 'auth') return;
+            const closed = error?.type === 'popup_closed';
+            rejectAttempt(active, authError(closed ? 'AUTH_CANCELED' : 'AUTH_FAILED',
+              closed ? 'Google-innloggingen ble avbrutt.' : 'Google-vinduet kunne ikke åpnes. Prøv igjen.'));
+          },
+        });
+        // Always explicit and fresh. Do not send account hints or request
+        // identity/profile, full Drive, or broad Sheets permissions.
+        client.requestAccessToken({prompt:'consent'});
+      } catch {
+        rejectAttempt(active, authError('AUTH_FAILED','Google-innloggingen kunne ikke startes. Prøv igjen.'));
+      }
+    });
+  }
+
+  function connect() {
+    if (!configured) return Promise.reject(authError('CONFIG_REQUIRED','Google-integrasjonen må konfigureres før tilkobling.'));
+    if (attempt || revocations) return Promise.reject(authError('BUSY','En Google-tilkobling er allerede i gang. Vent litt.'));
+    if (session && now() < session.expiry) {
+      return Promise.resolve({spreadsheetId:session.spreadsheetId});
+    }
+    session = null;
+    // With ready SDKs, trigger Google's popup in the same synchronous click
+    // call stack. If loading here takes too long, UI should prepare first.
+    if (sdk) return startTokenFlow();
+    const expected = generation;
+    return prepare().then(() => {
+      if (expected !== generation) throw authError('AUTH_CANCELED','Tilkoblingen ble avbrutt.');
+      return startTokenFlow();
+    });
+  }
+
+  function clearIfExpired() {
+    if (session && now() >= session.expiry) session = null;
+  }
+
+  function disconnect() {
+    generation++;
+    const token = session?.token;
+    session = null;
+    if (attempt) {
+      // rejectAttempt starts revocation of an unselected token itself if one
+      // exists. No session token can coexist with an active attempt.
+      return rejectAttempt(attempt, authError('AUTH_CANCELED','Google-tilkoblingen ble avbrutt.'));
+    }
+    return token ? revoke(token) : Promise.resolve({revoked:false});
+  }
+
+  function getToken() {
+    clearIfExpired();
+    if (!session) throw authError('AUTH_REQUIRED','Koble til Google-regnearket på nytt.');
+    return session.token;
+  }
+
+  function expiresAt() {
+    clearIfExpired();
+    return session?.expiry ?? null;
+  }
+
+  return Object.freeze({
+    configured,
+    get ready() { return !!sdk; },
+    prepare,
+    connect,
+    getToken,
+    disconnect,
+    expiresAt,
+  });
+}
+
+
+return {DRIVE_FILE_SCOPE,SPREADSHEET_MIME,authError,createGoogleSession};
+})();
+const __m_sheets_api = (() => {
+// Selected-file Sheets API adapter. Pure data parsing is delegated to sheets.js.
+// No account identity, spreadsheet ID, credential or collection is persisted.
+const { HEADER_ROW, SHEET_NAME, parseSheetGrid, findOwnedTarget, validCardId } = __m_sheets;
+
+const API_ORIGIN = 'https://sheets.googleapis.com/v4/spreadsheets/';
+const SHEET_A1 = "'" + SHEET_NAME.replace(/'/g, "''") + "'";
+const SHEET_PROPERTIES = 'sheetId,title,sheetType,gridProperties(rowCount,columnCount)';
+const METADATA_FIELDS = 'spreadsheetId,sheets(properties(' + SHEET_PROPERTIES + '))';
+const GRID_FIELDS = 'spreadsheetId,sheets(properties(' + SHEET_PROPERTIES + '),data(startRow,startColumn,rowData(values(effectiveValue,formattedValue,hyperlink,userEnteredValue))))';
+// Read every row/column in the current grid rather than assuming the collection ends
+// at its initial size. Refuse a very large worksheet rather than silently truncate it.
+const MAX_ROWS = 10000;
+const MAX_COLUMNS = 200;
+const MAX_CELLS = 200000;
+
+class SheetsAdapterError extends Error {
+  constructor(code,message,extra = {}) {
+    super(message);
+    this.name = 'SheetsAdapterError';
+    this.code = code;
+    Object.assign(this,extra);
+  }
+}
+function fail(code, message, extra = {}) {
+  return new SheetsAdapterError(code,message,extra);
+}
+function authorizationRequired() {
+  return fail('AUTH_REQUIRED', 'Koble til Google Sheets igjen for å fortsette.');
+}
+function invalidSchema() {
+  return fail('SCHEMA_INVALID', 'Arket har ikke en gyldig Master set-struktur. Kontroller rad 8, kort-ID-er og avkryssingsfeltene.');
+}
+function conflict() {
+  return fail('CONFLICT', 'Kortet eller arkstrukturen endret seg. Oppdater visningen før du prøver igjen.');
+}
+function unavailable() {
+  return fail('API_UNAVAILABLE', 'Google Sheets kunne ikke svare som forventet. Prøv å oppdatere senere.');
+}
+function writeUncertain(error) {
+  const message = 'Lagringen kunne ikke bekreftes. Kontroller riktig kort i Google Sheets og oppdater før du prøver igjen.';
+  return fail(error?.code === 'AUTH_REQUIRED' ? 'AUTH_REQUIRED' : 'WRITE_UNCERTAIN', message, {writeUncertain:true});
+}
+function isObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+function validSpreadsheetId(id) {
+  return typeof id === 'string' && /^[A-Za-z0-9_-]{1,200}$/.test(id);
+}
+function columnLetters(zeroBased) {
+  if (!Number.isInteger(zeroBased) || zeroBased < 0) throw invalidSchema();
+  let value = zeroBased + 1;
+  let result = '';
+  while (value > 0) {
+    const remainder = (value - 1) % 26;
+    result = String.fromCharCode(65 + remainder) + result;
+    value = Math.floor((value - 1) / 26);
+  }
+  return result;
+}
+function googleError(status, payload) {
+  // Inspect known machine-readable reason codes only. Never surface Google's raw
+  // error message/body (which might include a private identifier, URL or input).
+  const reasons = [
+    payload?.error?.status,
+    ...(Array.isArray(payload?.error?.errors) ? payload.error.errors.map(e => e?.reason) : []),
+    ...(Array.isArray(payload?.error?.details) ? payload.error.details.map(d => d?.reason) : []),
+  ];
+  if (status === 429 || reasons.some(r => ['RESOURCE_EXHAUSTED', 'rateLimitExceeded', 'userRateLimitExceeded', 'quotaExceeded', 'dailyLimitExceeded', 'RATE_LIMIT_EXCEEDED', 'QUOTA_EXCEEDED'].includes(r))) {
+    return fail('RATE_LIMIT', 'Google Sheets har nådd en midlertidig forespørselsgrense. Vent litt og oppdater.');
+  }
+  if (status === 403 && reasons.some(r => ['accessNotConfigured','serviceDisabled','SERVICE_DISABLED','API_KEY_SERVICE_BLOCKED','billingNotActive'].includes(r))) {
+    return fail('API_CONFIG', 'Google Sheets API er ikke tilgjengelig for appens konfigurasjon.');
+  }
+  if (status === 401 || status === 403 || status === 404) return authorizationRequired();
+  if (status === 400) return fail('SCHEMA_INVALID', 'Google Sheets avviste arkområdet. Kontroller arket og oppdater.');
+  return unavailable();
+}
+
+function getSheetProperties(response, id) {
+  if (response?.spreadsheetId !== id || !Array.isArray(response.sheets)) throw unavailable();
+  const matches = response.sheets.filter(sheet => sheet?.properties?.title === SHEET_NAME);
+  if (matches.length !== 1) throw invalidSchema();
+  const props = matches[0].properties;
+  const rowCount = props.gridProperties?.rowCount;
+  const columnCount = props.gridProperties?.columnCount;
+  if (!Number.isInteger(props.sheetId) || props.sheetId < 0 || props.sheetType !== 'GRID' ||
+      !Number.isInteger(rowCount) || rowCount < HEADER_ROW ||
+      !Number.isInteger(columnCount) || columnCount < 1) throw invalidSchema();
+  if (rowCount > MAX_ROWS || columnCount > MAX_COLUMNS || (rowCount - HEADER_ROW + 1) * columnCount > MAX_CELLS) {
+    throw fail('SCHEMA_INVALID', 'Master set-arket er større enn appens sikre lesegrense. Arket ble ikke lest delvis.');
+  }
+  return { sheet:matches[0], sheetId:props.sheetId, rowCount, columnCount };
+}
+function sameShape(a,b) {
+  return a.sheetId === b.sheetId && a.rowCount === b.rowCount && a.columnCount === b.columnCount;
+}
+function sameHeaders(a,b) {
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every(key => a[key] === b[key]);
+}
+function cellAt(snapshot, row, column) {
+  return snapshot.grid.rowData[row - HEADER_ROW]?.values?.[column];
+}
+function resolveWriteTarget(snapshot,id) {
+  // Reads can show valid cards/warnings, but writes are disabled until every
+  // malformed row or duplicate ID is resolved.
+  if (snapshot.parsed.issues.length || snapshot.parsed.duplicateIds.size) throw invalidSchema();
+  let target;
+  try {
+    target = findOwnedTarget(snapshot.parsed, id);
+  } catch {
+    throw conflict();
+  }
+  const idCell = cellAt(snapshot, target.row, snapshot.parsed.cols.id);
+  const ownedCell = cellAt(snapshot, target.row, target.column);
+  // Do not overwrite a computed value/formula, and do not treat a computed ID
+  // as a permanent database identity.
+  if (typeof idCell?.userEnteredValue?.stringValue !== 'string' ||
+      idCell.userEnteredValue.stringValue.trim() !== id ||
+      ownedCell?.userEnteredValue?.boolValue !== target.owned ||
+      Object.hasOwn(idCell.userEnteredValue, 'formulaValue') ||
+      Object.hasOwn(ownedCell.userEnteredValue, 'formulaValue')) throw invalidSchema();
+  return target;
+}
+function cellRange(target) {
+  return SHEET_A1 + '!' + columnLetters(target.column) + target.row;
+}
+function confirmsSingleCell(response, id, target) {
+  const cell = columnLetters(target.column) + target.row;
+  const allowedRanges = [SHEET_A1 + '!' + cell, SHEET_A1 + '!' + cell + ':' + cell,
+    SHEET_NAME + '!' + cell, SHEET_NAME + '!' + cell + ':' + cell];
+  return response?.spreadsheetId === id && allowedRanges.includes(response.updatedRange) &&
+    response.updatedRows === 1 && response.updatedColumns === 1 && response.updatedCells === 1;
+}
+
+/**
+ * Adapter for a single Picker-selected spreadsheet. getToken() supplies an
+ * in-memory access token, throws AUTH_REQUIRED on expired/disconnected session.
+ * fetchImpl/timeoutMs may be injected for offline tests. No implicit retries.
+ */
+function createSheetsAdapter({ spreadsheetId, getToken, fetchImpl = globalThis.fetch, timeoutMs = 30000 } = {}) {
+  if (!validSpreadsheetId(spreadsheetId) || typeof getToken !== 'function' || typeof fetchImpl !== 'function' ||
+      !Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+    throw fail('INVALID_INPUT', 'Ugyldig Google Sheets-tilkobling.');
+  }
+  const apiBase = API_ORIGIN + encodeURIComponent(spreadsheetId);
+  let disconnected = false;
+  let busy = false;
+  let requiresRefresh = false;
+  const controllers = new Set();
+
+  function assertConnected() {
+    if (disconnected) throw authorizationRequired();
+  }
+
+  async function request(url, {method = 'GET', body, onDispatch} = {}) {
+    assertConnected();
+    let token;
+    try {
+      token = getToken();
+    } catch {
+      throw authorizationRequired();
+    }
+    if (typeof token !== 'string' || !token || /[\s\x00-\x1f\x7f]/.test(token)) throw authorizationRequired();
+    // URLs are built exclusively from the fixed Sheets endpoint and validated
+    // selected spreadsheet ID. Never follow a redirect or send browser cookies.
+    const controller = new AbortController();
+    controllers.add(controller);
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    let response;
+    try {
+      onDispatch?.();
+      response = await fetchImpl(url.toString(), {
+        method,
+        headers:{ Authorization:'Bearer ' + token, Accept:'application/json', ...(body ? {'Content-Type':'application/json'} : {}) },
+        ...(body ? {body:JSON.stringify(body)} : {}),
+        credentials:'omit',
+        cache:'no-store',
+        redirect:'error',
+        referrerPolicy:'no-referrer',
+        signal:controller.signal,
+      });
+      assertConnected();
+      let payload;
+      try { payload = await response.json(); }
+      catch {
+        assertConnected();
+        if (controller.signal.aborted) throw fail('NETWORK','Google Sheets svarte ikke i tide. Oppdater senere.');
+        if (!response.ok) throw googleError(response.status, null);
+        throw unavailable();
+      }
+      assertConnected();
+      if (controller.signal.aborted) throw fail('NETWORK','Google Sheets svarte ikke i tide. Oppdater senere.');
+      if (!response.ok) throw googleError(response.status, payload);
+      if (!isObject(payload)) throw unavailable();
+      return payload;
+    } catch (error) {
+      if (disconnected) throw authorizationRequired();
+      // If fetch itself throws (network/disconnected/redirect), it could include
+      // private input details. Convert to a controlled local exception.
+      if (error instanceof SheetsAdapterError) throw error;
+      throw fail('NETWORK','Ingen sikker forbindelse til Google Sheets. Prøv å oppdatere senere.');
+    } finally {
+      clearTimeout(timer);
+      controllers.delete(controller);
+    }
+  }
+
+  async function metadata() {
+    const url = new URL(apiBase);
+    url.searchParams.set('fields', METADATA_FIELDS);
+    const response = await request(url);
+    return getSheetProperties(response, spreadsheetId);
+  }
+
+  async function readGrid(meta) {
+    const url = new URL(apiBase);
+    url.searchParams.set('fields', GRID_FIELDS);
+    url.searchParams.set('ranges', SHEET_A1 + '!A' + HEADER_ROW + ':' + columnLetters(meta.columnCount - 1) + meta.rowCount);
+    const response = await request(url);
+    const current = getSheetProperties(response, spreadsheetId);
+    if (!sameShape(meta,current)) throw conflict();
+    if (!Array.isArray(current.sheet.data) || current.sheet.data.length !== 1) throw invalidSchema();
+    const [grid] = current.sheet.data;
+    if ((grid?.startRow ?? 0) !== HEADER_ROW - 1 || (grid?.startColumn ?? 0) !== 0 ||
+        !Array.isArray(grid?.rowData) || grid.rowData.length > meta.rowCount - HEADER_ROW + 1 ||
+        grid.rowData.some(row => Array.isArray(row?.values) && row.values.length > meta.columnCount)) throw invalidSchema();
+    let parsed;
+    try { parsed = parseSheetGrid(grid); } catch { throw invalidSchema(); }
+    return { grid, parsed, ...current };
+  }
+
+  async function locked(operation) {
+    assertConnected();
+    if (busy) throw fail('BUSY','En annen Google Sheets-operasjon pågår. Vent til den er ferdig.');
+    busy = true;
+    try { return await operation(); }
+    finally { busy = false; }
+  }
+
+  return {
+    async getCollection() {
+      return locked(async () => {
+        const snapshot = await readGrid(await metadata());
+        requiresRefresh = false;
+        return {
+          cards:snapshot.parsed.cards,
+          issues:snapshot.parsed.issues,
+          loadedAt:new Date().toISOString(),
+          sheetUrl:'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(spreadsheetId) + '/edit',
+        };
+      });
+    },
+
+    async setOwned(id, owned) {
+      if (!validCardId(id) || typeof owned !== 'boolean') throw fail('INVALID_INPUT','Ugyldig kort-ID eller eierstatus.');
+      return locked(async () => {
+        if (requiresRefresh) throw fail('CONFLICT','Oppdater samlingen før du gjør en ny endring.');
+        const meta = await metadata();
+        const first = await readGrid(meta);
+        const previous = resolveWriteTarget(first,id);
+        // Reread the entire bounded grid immediately before the possible update.
+        // This checks current header mapping, target coordinates, all row IDs,
+        // and target checkbox value, not the stale browser position.
+        const verified = await readGrid(meta);
+        const target = resolveWriteTarget(verified,id);
+        if (!sameHeaders(first.parsed.cols, verified.parsed.cols) || previous.row !== target.row ||
+            previous.column !== target.column || previous.owned !== target.owned) throw conflict();
+        if (target.owned === owned) return {id,owned}; // Already as requested; no write.
+
+        const url = new URL(apiBase + '/values/' + encodeURIComponent(cellRange(target)));
+        url.searchParams.set('valueInputOption','RAW');
+        let putAttempted = false;
+        try {
+          // Only the single Har cell is sent: never the row, formula, card data,
+          // format, other columns or an unvalidated caller-provided range.
+          const response = await request(url,{
+            method:'PUT', body:{range:cellRange(target),majorDimension:'ROWS',values:[[owned]]},
+            onDispatch:() => { putAttempted = true; },
+          });
+          if (!confirmsSingleCell(response,spreadsheetId,target)) throw unavailable();
+          const after = await readGrid(meta);
+          const stored = resolveWriteTarget(after,id);
+          if (!sameHeaders(verified.parsed.cols, after.parsed.cols) || stored.row !== target.row ||
+              stored.column !== target.column || stored.owned !== owned) throw conflict();
+          assertConnected();
+          return {id,owned};
+        } catch (error) {
+          if (putAttempted) {
+            requiresRefresh = true;
+            throw writeUncertain(error);
+          }
+          throw error;
+        }
+      });
+    },
+
+    disconnect() {
+      disconnected = true;
+      requiresRefresh = true;
+      for (const controller of controllers) controller.abort();
+      controllers.clear();
+    },
+  };
+}
+
+
+return {createSheetsAdapter};
+})();
+const __m_app = (() => {
+const { createDemoAdapter } = __m_demo;
+const { createGoogleSession } = __m_auth;
+const { createSheetsAdapter } = __m_sheets_api;
+const { filterCards, summarize, usd } = __m_collection;
+
+const CONNECT_ERRORS = {
+  AUTH_REQUIRED: 'Google-tilgangen er ikke lenger tilgjengelig. Koble til på nytt.',
+  AUTH_CANCELED: 'Innloggingen ble avbrutt. Du kan prøve igjen.',
+  PICKER_CANCELED: 'Ingen fil ble valgt. Du kan prøve igjen.',
+  PICKER_INVALID: 'Velg én Google Sheets-fil.',
+  CONFIG_REQUIRED: 'Google-tilkoblingen er ikke konfigurert.',
+  SDK_UNAVAILABLE: 'Google-tjenestene kunne ikke lastes. Prøv igjen.',
+  AUTH_TIMEOUT: 'Innloggingen tok for lang tid. Prøv igjen.',
+  PICKER_TIMEOUT: 'Filvalget tok for lang tid. Prøv igjen.',
+  SCOPE_MISMATCH: 'Google-tilgangen hadde ikke forventet filavgrensning. Tilkoblingen er avsluttet.',
+  PICKER_FAILED: 'Filvalget kunne ikke åpnes. Prøv igjen.',
+  BUSY: 'En tilkobling pågår allerede.'
+};
+
+const ACCESS_LOST = 'Google-tilgangen er utløpt eller ikke lenger tilgjengelig. Koble til på nytt.';
+const UNCERTAIN_WRITE = 'En lagring kan ha blitt sendt. Kontroller eierstatusen i Google Sheets før du prøver igjen.';
+
+const DATA_ERRORS = {
+  SCHEMA_INVALID: 'Det valgte arket har ikke forventet struktur. Kontroller overskriftene før du prøver igjen.',
+  CONFLICT: 'Arket er endret. Trykk Oppdater og kontroller kortet før du prøver igjen.',
+  BUSY: 'En operasjon pågår allerede.',
+  RATE_LIMIT: 'Google begrenser forespørslene midlertidig. Vent litt og trykk Oppdater.',
+  API_CONFIG: 'Google Sheets API er ikke riktig konfigurert.',
+  API_UNAVAILABLE: 'Google Sheets er midlertidig utilgjengelig. Prøv Oppdater.',
+  NETWORK: 'Nettverksfeil. Kontroller forbindelsen og prøv Oppdater.',
+  INVALID_INPUT: 'Kortet eller valget kunne ikke valideres. Prøv Oppdater.',
+  WRITE_UNCERTAIN: UNCERTAIN_WRITE
+};
+
+function knownError(messages, error, fallback) {
+  return Object.hasOwn(messages, error?.code) ? messages[error.code] : fallback;
+}
+
+/** Desktop controller. Dependencies can be injected for offline, synthetic tests. */
+function createApp({
+  documentObject = globalThis.document,
+  windowObject = globalThis.window,
+  session = createGoogleSession(),
+  makeDemoAdapter = createDemoAdapter,
+  makeSheetsAdapter = createSheetsAdapter,
+  now = Date.now,
+  setTimer = globalThis.setTimeout,
+  clearTimer = globalThis.clearTimeout
+} = {}) {
+  const document = documentObject;
+  const $ = id => document.getElementById(id);
+  let cards = [];
+  let filter = 'all';
+  let issues = [];
+  let adapter = null;
+  let mode = null; // null (locked), demo, or live
+  let activeSheetId = null;
+  let pending = null;
+  let loading = false;
+  let loaded = false;
+  let connecting = false;
+  let error = '';
+  let generation = 0; // Invalidates late responses after disconnect or mode switch.
+  let expiryTimer = null;
+  let syncTimer = null;
+  const SYNC_INTERVAL = 60_000;
+
+  // Google's GIS localhost testing guidance requires a different referrer policy.
+  // No private data or spreadsheet ID ever enters the app URL.
+  if (windowObject?.location?.protocol === 'http:' &&
+      ['localhost','127.0.0.1','[::1]'].includes(windowObject.location.hostname)) {
+    $('referrerPolicy').setAttribute('content', 'no-referrer-when-downgrade');
+  }
+
+  function validUrl(value) {
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' && !url.username && !url.password;
+    } catch {
+      return false;
+    }
+  }
+
+  function validSheetId(value) {
+    return typeof value === 'string' && /^[A-Za-z0-9_-]{1,256}$/.test(value);
+  }
+
+  function el(tag, cls, text) {
+    const x = document.createElement(tag);
+    if (cls) x.className = cls;
+    if (text !== undefined) x.textContent = text;
+    return x;
+  }
+
+  function link(text, url, cls) {
+    if (!validUrl(url)) return el('span', cls, text);
+    const a = el('a', cls, text);
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.referrerPolicy = 'no-referrer';
+    return a;
+  }
+
+  function showStatus() {
+    const saving = pending ? (mode === 'live' ? 'Lagrer eierstatus i Google Sheets…' : 'Lagrer testkort…') : '';
+    const text = [saving, error, ...issues].filter(Boolean).join(' ');
+    $('message').hidden = !text;
+    $('message').textContent = text;
+  }
+
+  function setEntryStatus(text = '') {
+    $('entryStatus').textContent = text;
+    $('entryStatus').hidden = !text;
+  }
+
+  function updateConnectControls() {
+    $('connect').disabled = !session.configured || connecting;
+    $('startDemo').disabled = connecting;
+    $('cancelConnect').hidden = !connecting;
+    $('connect').textContent = connecting ? 'Kobler til…' : 'Koble til Google Sheets';
+    $('connectInfo').textContent = session.configured
+      ? (session.ready
+        ? 'Velg samlingsarket ditt i Google. Bare det valgte samlingsarket brukes av appen.'
+        : 'Klargjør Google-innloggingen. Deretter kan du velge samlingsarket ditt.')
+      : 'Google-tilkoblingen er ikke konfigurert ennå. Ingen Google-tilgang brukes.';
+  }
+
+  function setBusy() {
+    const busy = loading || pending !== null;
+    $('refresh').disabled = busy || !adapter;
+    $('printMissing').disabled = busy || !loaded || !visibleCards().some(c => c.owned === false);
+    // Live sign-out is intentionally available while a read or save is in flight.
+    $('exitDemo').disabled = mode === 'demo' && busy;
+    $('grid').setAttribute('aria-busy', String(busy));
+    for (const box of $('grid').querySelectorAll('input[type="checkbox"]')) {
+      box.disabled = busy || !loaded;
+    }
+  }
+
+  function makeSetOptions() {
+    const current = $('set').value;
+    $('set').replaceChildren(new Option('Alle sett', ''));
+    [...new Set(cards.map(c => c.set))]
+      .sort((a, b) => a.localeCompare(b, 'nb'))
+      .forEach(s => $('set').append(new Option(s, s)));
+    if ([...$('set').options].some(x => x.value === current)) $('set').value = current;
+  }
+
+  function resetFilters() {
+    filter = 'all';
+    document.querySelectorAll('[data-filter]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.filter === 'all')));
+    $('search').value = '';
+    $('set').value = '';
+    $('sort').value = 'year';
+  }
+
+  function clearDetails() {
+    if ($('details').open) $('details').close();
+    $('detailTitle').textContent = '';
+    $('detailSubtitle').textContent = '';
+    $('detailBody').replaceChildren();
+  }
+
+  function clearMetrics() {
+    for (const id of ['owned', 'pct', 'remaining', 'value', 'cost']) $(id).textContent = '–';
+    $('total').textContent = '';
+    $('bar').style.width = '0%';
+    $('progress').setAttribute('aria-valuenow', '0');
+    $('result').textContent = '';
+    $('ownedCoverage').textContent = coverage(0);
+    $('coverage').textContent = coverage(0);
+  }
+
+  function forgetCards() {
+    cards = [];
+    clearPrint();
+    issues = [];
+    loaded = false;
+    clearMetrics();
+    clearDetails();
+    makeSetOptions();
+    resetFilters();
+    $('grid').replaceChildren();
+    $('sheetLink').hidden = true;
+    $('sheetLink').removeAttribute('href');
+  }
+
+  function stopExpiryTimer() {
+    if (expiryTimer !== null) {
+      clearTimer(expiryTimer);
+      expiryTimer = null;
+    }
+  }
+
+  function quietDisconnect(target) {
+    try {
+      // Clear secrets immediately in the dependency. Deferred revocation failure
+      // does not restore local data or keep the UI signed in.
+      const result = target?.disconnect?.();
+      Promise.resolve(result).catch(() => {});
+    } catch {
+      // Remain locked even if the external service is unavailable.
+    }
+  }
+
+  function lock(message = '', { writeUncertain = false, focus = true } = {}) {
+    const oldAdapter = adapter;
+    const oldMode = mode;
+    const hadPending = oldMode === 'live' && pending !== null;
+    const wasConnecting = connecting;
+    generation += 1;
+    adapter = null;
+    mode = null;
+    activeSheetId = null;
+    connecting = false;
+    loading = false;
+    pending = null;
+    error = '';
+    stopExpiryTimer();
+    stopSyncTimer();
+    forgetCards();
+    $('last').textContent = '–';
+    $('message').textContent = '';
+    $('message').hidden = true;
+    $('actions').hidden = true;
+    $('collection').hidden = true;
+    $('collectionFooter').textContent = '';
+    $('modeTag').textContent = '';
+    $('modeTag').className = 'demo-tag';
+    $('modeTag').hidden = true;
+    $('entry').hidden = false;
+    quietDisconnect(oldAdapter);
+    if (oldMode === 'live' || wasConnecting) quietDisconnect(session);
+    setEntryStatus([message, (hadPending || writeUncertain) ? UNCERTAIN_WRITE : ''].filter(Boolean).join(' '));
+    updateConnectControls();
+    setBusy();
+    if (focus) (session.configured ? $('connect') : $('startDemo')).focus();
+  }
+
+  function checkLive() {
+    if (mode !== 'live') return true;
+    try {
+      const expiry = session.expiresAt();
+      if (!Number.isFinite(expiry) || expiry <= now()) throw new Error('expired');
+      session.getToken(); // Validate current authorization; never retain the token here.
+      return true;
+    } catch {
+      lock(ACCESS_LOST);
+      return false;
+    }
+  }
+
+  function scheduleExpiry() {
+    stopExpiryTimer();
+    if (mode !== 'live' || !checkLive()) return;
+    // Long-lived sessions still get checked within the setTimeout range.
+    const remaining = Math.min(2_147_483_647, Math.max(1, session.expiresAt() - now()));
+    const activeGeneration = generation;
+    expiryTimer = setTimer(() => {
+      if (generation !== activeGeneration) return;
+      expiryTimer = null;
+      if (mode === 'live' && checkLive()) scheduleExpiry();
+    }, remaining);
+  }
+
+  function stopSyncTimer() {
+    if (syncTimer !== null) clearTimer(syncTimer);
+    syncTimer = null;
+  }
+
+  // Read-only background refresh; never automatically retries an uncertain write.
+  function scheduleSync() {
+    stopSyncTimer();
+    if (mode !== 'live') return;
+    const activeGeneration = generation;
+    syncTimer = setTimer(async () => {
+      if (generation !== activeGeneration) return;
+      syncTimer = null;
+      if (!checkLive()) return;
+      if (!document.hidden && !loading && pending === null && loaded &&
+          !error && !$('details').open && $('printSheet').hidden) await refresh();
+      if (generation === activeGeneration) scheduleSync();
+    }, SYNC_INTERVAL);
+  }
+
+  function activateCollection(nextMode, nextAdapter, spreadsheetId = null) {
+    adapter = nextAdapter;
+    mode = nextMode;
+    activeSheetId = spreadsheetId;
+    connecting = false;
+    $('entry').hidden = true;
+    setEntryStatus('');
+    $('collection').hidden = false;
+    $('modeTag').hidden = false;
+    $('modeTag').textContent = mode === 'demo' ? 'DEMO' : 'GOOGLE SHEETS';
+    $('modeTag').className = mode === 'demo' ? 'demo-tag' : 'demo-tag live-tag';
+    $('demoBanner').hidden = mode !== 'demo';
+    $('collectionFooter').textContent = mode === 'demo'
+      ? 'Demo: alle priser er fiktive, oppgitt i USD. eBay-feltet viser sist funnet dokumenterte salg, ikke nødvendigvis siste eBay-salg.'
+      : 'Prisene og eierstatusen leses fra valgt Google Sheets-ark. Siste eBay-salg er sist dokumenterte salg i arket, ikke en sanntidspris.';
+    $('actions').hidden = false;
+    $('exitDemo').textContent = mode === 'demo' ? 'Avslutt demo' : 'Koble fra Google';
+    resetFilters();
+    updateConnectControls();
+    scheduleExpiry();
+    scheduleSync();
+  }
+
+  async function enterDemo() {
+    if (adapter || connecting) return;
+    const activeGeneration = ++generation;
+    activateCollection('demo', makeDemoAdapter());
+    await refresh();
+    if (generation === activeGeneration && mode === 'demo') $('search').focus();
+  }
+
+  async function connectGoogle() {
+    if (!session.configured || adapter || connecting) return;
+    const activeGeneration = ++generation;
+    connecting = true;
+    const preparing = !session.ready;
+    setEntryStatus(preparing ? 'Klargjør Google-tjenestene…' : 'Velg Google-konto og samlingsark i Google-vinduet.');
+    updateConnectControls();
+    try {
+      if (preparing) {
+        await session.prepare();
+        if (generation !== activeGeneration) return;
+        connecting = false;
+        setEntryStatus('Google-innloggingen er klar. Trykk Koble til Google Sheets igjen.');
+        updateConnectControls();
+        $('connect').focus();
+        return;
+      }
+      // Must start Google's popup directly within this user action. The prepare
+      // button click has already completed all SDK loading.
+      const selection = await session.connect();
+      if (generation !== activeGeneration) return;
+      if (!validSheetId(selection?.spreadsheetId)) throw { code: 'PICKER_INVALID' };
+      session.getToken();
+      if (!Number.isFinite(session.expiresAt()) || session.expiresAt() <= now()) {
+        throw { code: 'AUTH_REQUIRED' };
+      }
+      activateCollection('live', makeSheetsAdapter({
+        spreadsheetId: selection.spreadsheetId,
+        getToken: () => {
+          if (generation !== activeGeneration) throw {code:'AUTH_REQUIRED'};
+          return session.getToken();
+        }
+      }), selection.spreadsheetId);
+      if (generation !== activeGeneration) return;
+      await refresh();
+      if (generation === activeGeneration && mode === 'live') $('search').focus();
+    } catch (e) {
+      if (generation !== activeGeneration) return;
+      lock(knownError(CONNECT_ERRORS, e, 'Kunne ikke koble til Google Sheets. Prøv igjen.'));
+    }
+  }
+
+  async function refresh() {
+    if (!adapter || loading || pending !== null || !checkLive()) return;
+    const activeGeneration = generation;
+    const activeAdapter = adapter;
+    loading = true;
+    error = '';
+    $('last').textContent = 'Oppdaterer…';
+    setBusy();
+    showStatus();
+    try {
+      const data = await activeAdapter.getCollection();
+      if (generation !== activeGeneration || !checkLive()) return;
+      cards = data.cards;
+      // Issues may carry row IDs/other private data: display only a safe count.
+      const issueCount = Array.isArray(data.issues) ? data.issues.length : 0;
+      issues = issueCount ? [issueCount + ' valideringsavvik i arket. Kort som ikke kan valideres, vises ikke.'] : [];
+      loaded = true;
+      makeSetOptions();
+      clearDetails();
+      // Build one intentional link for the user-selected spreadsheet only. Do not
+      // trust an arbitrary URL returned by an adapter or place the ID elsewhere.
+      const canLink = mode === 'live' && validSheetId(activeSheetId);
+      $('sheetLink').hidden = !canLink;
+      if (canLink) {
+        $('sheetLink').href = 'https://docs.google.com/spreadsheets/d/' + activeSheetId + '/edit';
+        $('sheetLink').referrerPolicy = 'no-referrer';
+      } else {
+        $('sheetLink').removeAttribute('href');
+      }
+      $('last').textContent = (mode === 'demo' ? 'Oppdatert demo ' : 'Oppdatert ') +
+        new Date(data.loadedAt).toLocaleTimeString('nb-NO', {hour:'2-digit', minute:'2-digit'});
+    } catch (e) {
+      if (generation !== activeGeneration) return;
+      if (mode === 'live' && e?.code === 'AUTH_REQUIRED') {
+        lock(ACCESS_LOST, {writeUncertain: Boolean(e.writeUncertain)});
+        return;
+      }
+      forgetCards();
+      error = knownError(DATA_ERRORS, e, 'Kunne ikke laste kortene. Prøv Oppdater.');
+      $('last').textContent = 'Kunne ikke oppdatere';
+    } finally {
+      if (generation === activeGeneration) {
+        loading = false;
+        showStatus();
+        render();
+        setBusy();
+      }
+    }
+  }
+
+  function coverage(missing) {
+    return 'Collectr · USD' + (missing ? ' · ' + missing + ' uten pris' : '');
+  }
+
+  function visibleCards() {
+    return filterCards(cards, {
+      filter,
+      term: $('search').value.trim(),
+      set: $('set').value,
+      sort: $('sort').value
+    });
+  }
+
+  function clearPrint() {
+    $('printSheet').replaceChildren();
+    $('printSheet').hidden = true;
+  }
+
+  function printMissing() {
+    if (!loaded || loading || pending !== null || !checkLive()) return;
+    const missing = visibleCards().filter(c => c.owned === false);
+    if (!missing.length || typeof windowObject?.print !== 'function') return;
+    const sheet = $('printSheet');
+    clearPrint();
+    for (let i = 0; i < missing.length; i += 9) {
+      const page = el('div', 'print-page');
+      for (const c of missing.slice(i, i + 9)) {
+        const tile = el('article', 'print-card');
+        tile.append(el('div', 'print-caption', mode === 'demo' ? 'DEMO · PLACEHOLDER' : 'MURKROW · PLACEHOLDER'),
+          el('strong', 'print-set', c.set), el('div', 'print-number', c.number),
+          el('div', 'print-variant', c.variant || 'Variant ikke oppgitt'),
+          el('div', 'print-id', c.id));
+        page.append(tile);
+      }
+      sheet.append(page);
+    }
+    sheet.hidden = false;
+    try { windowObject.print(); } catch { clearPrint(); }
+  }
+
+  function render() {
+    if (!adapter) return;
+    if (!loaded) {
+      clearMetrics();
+      $('grid').replaceChildren(el('div', 'empty', 'Kortene er ikke tilgjengelige. Trykk Oppdater.'));
+      setBusy();
+      return;
+    }
+
+    const stats = summarize(cards);
+    $('owned').textContent = stats.owned;
+    $('total').textContent = '/ ' + stats.total;
+    $('pct').textContent = stats.pct + ' %';
+    $('bar').style.width = stats.pct + '%';
+    $('progress').setAttribute('aria-valuenow', String(stats.pct));
+    $('remaining').textContent = stats.missing + ' mangler';
+    $('value').textContent = stats.owned > 0 && stats.ownedWithoutPrice === stats.owned ? '–' : usd(stats.ownedValue);
+    $('cost').textContent = stats.missing > 0 && stats.missingWithoutPrice === stats.missing ? '–' : usd(stats.missingValue);
+    $('coverage').textContent = coverage(stats.missingWithoutPrice);
+    $('ownedCoverage').textContent = coverage(stats.ownedWithoutPrice);
+
+    const list = visibleCards();
+    $('result').textContent = 'Viser ' + list.length + ' av ' + stats.total + ' kort';
+    $('grid').replaceChildren();
+    if (!list.length) $('grid').append(el('div', 'empty', 'Ingen kort i denne visningen.'));
+    else list.forEach(c => $('grid').append(card(c)));
+    setBusy();
+  }
+
+  function placeholder(c, text) {
+    const box = el('div', 'placeholder');
+    const label = el('div');
+    label.append(el('span', '', text), el('small', '', [c.set, c.number, c.variant].filter(Boolean).join(' · ')));
+    box.append(label);
+    return box;
+  }
+
+  function preview(c, container) {
+    if (validUrl(c.image)) {
+      const img = el('img');
+      img.loading = 'lazy';
+      img.referrerPolicy = 'no-referrer';
+      img.alt = [c.name, c.set, c.number, c.variant].filter(Boolean).join(' ');
+      img.addEventListener('error', () => img.replaceWith(placeholder(c, 'Bilde ikke tilgjengelig')), {once:true});
+      img.src = c.image;
+      container.append(img);
+    } else {
+      container.append(placeholder(c, mode === 'demo' ? 'Testbilde mangler' : 'Bilde mangler'));
+    }
+  }
+
+  function card(c) {
+    const a = el('article', 'card' + (c.owned ? ' owned' : ''));
+    a.dataset.cardId = c.id;
+    const pic = el('div', 'pic');
+    const open = el('button');
+    open.type = 'button';
+    open.setAttribute('aria-label', 'Detaljer: ' + c.set + ' ' + c.number + ' ' + c.variant);
+    open.addEventListener('click', () => detail(c));
+    preview(c, open);
+    pic.append(open, el('div', 'label', c.owned ? '✓ Eid' : 'Mangler'));
+    if (c.imageStatus !== 'Variantbilde') pic.append(el('div', 'ref', c.imageStatus || 'Bilde ikke verifisert'));
+    const info = el('div', 'info');
+    info.append(el('div', 'year', (c.year || '–') + ' · ' + c.number), el('div', 'set-name', c.set), el('div', 'variant', c.variant));
+    const prices = el('div', 'prices');
+    [[c.pc, 'PriceCharting', c.pcLink], [c.collectr, 'Collectr', c.collectrLink], [c.ebay, 'eBay funnet', c.saleLink]]
+      .forEach(([n, t, u]) => prices.append(link(t, u), el('b', '', usd(n))));
+    const label = el('label', 'own');
+    const box = el('input');
+    box.type = 'checkbox';
+    box.checked = c.owned;
+    box.disabled = pending !== null || loading;
+    box.setAttribute('aria-label', 'Eier ' + c.set + ' ' + c.number + ' ' + c.variant);
+    box.addEventListener('change', () => save(c, box.checked));
+    label.append(box, document.createTextNode(pending === c.id ? 'Lagrer…' : 'Eier kortet'));
+    info.append(prices, label);
+    a.append(pic, info);
+    return a;
+  }
+
+
+  async function save(c, wanted) {
+    if (!adapter || loading || !loaded || !cards.includes(c) || pending !== null || !checkLive()) {
+      render();
+      return;
+    }
+    const activeGeneration = generation;
+    const activeAdapter = adapter;
+    pending = c.id;
+    error = '';
+    render();
+    showStatus();
+    try {
+      const response = await activeAdapter.setOwned(c.id, wanted);
+      if (generation !== activeGeneration || !checkLive()) return;
+      if (!response || response.id !== c.id || response.owned !== wanted) {
+        throw {code:'WRITE_UNCERTAIN', writeUncertain:true};
+      }
+      c.owned = wanted;
+      $('last').textContent = mode === 'demo' ? 'Lagret i demo' : 'Lagret i Google Sheets';
+    } catch (e) {
+      if (generation !== activeGeneration) return;
+      if (mode === 'live' && e?.code === 'AUTH_REQUIRED') {
+        lock(ACCESS_LOST, {writeUncertain: Boolean(e.writeUncertain)});
+        return;
+      }
+      // Do not permit another click against a stale or unverified row. The user
+      // must refresh and review the current sheet before repeating the operation.
+      if (mode === 'live') forgetCards();
+      error = knownError(DATA_ERRORS, e, 'Lagringen kunne ikke bekreftes.');
+      if (!error.includes('Oppdater')) error += ' Trykk Oppdater før ny avhukning.';
+      $('last').textContent = 'Lagring ikke bekreftet';
+    } finally {
+      if (generation === activeGeneration) {
+        pending = null;
+        render();
+        showStatus();
+        const matchingCard = [...$('grid').querySelectorAll('[data-card-id]')].find(n => n.dataset.cardId === c.id);
+        if (matchingCard) matchingCard.querySelector('input').focus({preventScroll:true});
+        else if (document.activeElement === document.body) $('search').focus({preventScroll:true});
+      }
+    }
+  }
+
+  function detail(c) {
+    if (!loaded || !cards.includes(c) || !checkLive()) return;
+    $('detailTitle').textContent = c.name;
+    $('detailSubtitle').textContent = c.set + ' · ' + c.number + ' · ' + c.variant;
+    const body = $('detailBody');
+    body.replaceChildren();
+    const imageContainer = el('div', 'detail-image');
+    preview(c, imageContainer); body.append(imageContainer);
+    const inf = el('div', 'detail-info');
+    const dl = el('dl');
+    function line(k, v) {
+      const dt = el('dt', '', k);
+      const dd = el('dd');
+      if (typeof v === 'string') dd.textContent = v;
+      else dd.append(v);
+      dl.append(dt, dd);
+    }
+    line('Kort-ID', c.id);
+    line('År', String(c.year || '–'));
+    line('Bildestatus', c.imageStatus || 'Ikke verifisert');
+    line('PriceCharting', link(usd(c.pc), c.pcLink));
+    line('Collectr', link(usd(c.collectr), c.collectrLink));
+    line('eBay funnet', link(usd(c.ebay), c.saleLink));
+    line('Salgsdato', c.saleDate || 'Ikke verifisert');
+    line('Salgstilstand', c.condition || 'Ikke oppgitt');
+    line('Collectr prisdato', c.collectrDate || 'Ikke oppgitt');
+    line('Bildekilde', link(c.imageSource ? 'Vis kilde' : 'Ikke oppgitt', c.imageSource));
+    line('eBay', link(c.ebayLink ? 'Se solgte annonser' : 'Ingen lenke', c.ebayLink));
+    inf.append(dl);
+    if (c.note) inf.append(el('div', 'detail-note', c.note));
+    body.append(inf);
+    $('details').showModal();
+  }
+
+
+  document.querySelectorAll('[data-filter]').forEach(b => b.addEventListener('click', () => {
+    filter = b.dataset.filter;
+    document.querySelectorAll('[data-filter]').forEach(x => x.setAttribute('aria-pressed', String(b === x)));
+    if (loaded && checkLive()) render();
+  }));
+  for (const [id, type] of [['search','input'], ['set','change'], ['sort','change']]) {
+    $(id).addEventListener(type, () => { if (loaded && checkLive()) render(); });
+  }
+  $('refresh').addEventListener('click', refresh);
+  $('printMissing').addEventListener('click', printMissing);
+  windowObject?.addEventListener?.('afterprint', clearPrint);
+  $('exitDemo').addEventListener('click', () => {
+    if (mode === 'demo' && (loading || pending !== null)) return;
+    lock(mode === 'live' ? 'Koblet fra Google Sheets.' : '');
+  });
+  $('startDemo').addEventListener('click', enterDemo);
+  $('connect').addEventListener('click', connectGoogle);
+  $('cancelConnect').addEventListener('click', () => {
+    if (connecting) lock('Tilkoblingen ble avbrutt.');
+  });
+  $('closeDetails').addEventListener('click', () => $('details').close());
+  document.addEventListener?.('visibilitychange', checkLive);
+  windowObject?.addEventListener?.('focus', checkLive);
+  // Clear private in-memory data before the page can be frozen in a history cache.
+  windowObject?.addEventListener?.('pagehide', () => {
+    if (mode === 'live' || connecting) lock('', {focus:false});
+  });
+  updateConnectControls();
+}
+
+if (typeof document !== 'undefined') createApp();
+
+
+return {createApp};
+})();
+</script>
+</body>
+</html>
+
